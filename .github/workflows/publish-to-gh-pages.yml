@@ -1,0 +1,76 @@
+# SPDX-FileCopyrightText: 2026 aas-client3.2-python AUTHORS
+#
+# SPDX-License-Identifier: MIT
+
+name: Publish to GitHub Pages
+
+# NOTE (mristin):
+# We publish the documentation of the main branch on every push to it, so that
+# the published documentation always follows the code. The workflow
+# build-test-docs.yml builds and tests the documentation on every other push and
+# pull request, without publishing it.
+#
+# The repository needs to publish its Pages from GitHub Actions (Settings, Pages,
+# Build and deployment, Source: GitHub Actions), not from a branch.
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# NOTE (mristin):
+# We let a running deployment finish rather than cancel it, but skip the queued
+# ones in between, since only the latest documentation matters.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  Build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip3 install -e .[requests]
+          pip3 install -r docs/requirements.txt
+
+      - name: Build the docs
+        run: |
+          sphinx-build -W --keep-going docs/source docs/build
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload the docs as a Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/build
+
+  Deploy:
+    needs: Build
+    runs-on: ubuntu-latest
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

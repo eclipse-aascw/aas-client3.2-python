@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: 2026 aas-client3.2-python AUTHORS
+#
+# SPDX-License-Identifier: MIT
+
+name: Check against the OpenAPI
+
+# NOTE (mristin):
+# The OpenAPI documents in dev/test_data/openapi are updated by hand with
+# dev/dev_scripts/update_openapi.py. Whenever they change, we run the tests which
+# check the client against them, so that an update shows right away which
+# operations, parameters or profiles the client misses.
+
+on:
+  push:
+    paths:
+      - "dev/test_data/openapi/**"
+      - ".github/workflows/check-openapi.yml"
+  pull_request:
+    paths:
+      - "dev/test_data/openapi/**"
+      - ".github/workflows/check-openapi.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  Check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip3 install -e .
+          pip3 install -e aas-testing-client3.2/
+          pip3 install -e dev/
+
+      - name: Check against the OpenAPI
+        working-directory: dev
+        run: |
+          python3 -m unittest -v \
+            tests.test_openapi_conformance \
+            tests.test_profiles \
+            tests.test_query_language

@@ -4,9 +4,38 @@
 
 version = 1
 
-# The list of authors and the README, which are plain prose shown rendered.
+# Prose and metadata where a header would end up in the rendered output
+# (e.g., the READMEs shown on PyPI and the pages of the documentation) or which
+# can not carry a comment.
 [[annotations]]
-path = ["AUTHORS", "README.md"]
+path = [
+    "AUTHORS",
+    "README.md",
+    "README.rst",
+    "aas-testing-client3.2/README.rst",
+    "docs/how-to-build-docs.md",
+    "docs/source/**/*.rst",
+    "aas_client3_2/py.typed",
+    "dev/dev_scripts/.python-version",
+]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 aas-client3.2-python AUTHORS"
 SPDX-License-Identifier = "MIT"
+
+# The test inputs and the golden outputs (recorded requests and responses etc.)
+# are compared byte-by-byte by the unit tests. Many of the files (e.g., JSON)
+# can not carry a comment either.
+[[annotations]]
+path = "dev/test_data/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 aas-client3.2-python AUTHORS"
+SPDX-License-Identifier = "MIT"
+
+# The OpenAPI documents are copied verbatim from admin-shell-io/aas-specs-api by
+# dev/dev_scripts/update_openapi.py. They are published by IDTA under CC BY 4.0,
+# as stated in their info.license.
+[[annotations]]
+path = "dev/test_data/openapi/**/*.yaml"
+precedence = "override"
+SPDX-FileCopyrightText = "Industrial Digital Twin Association e. V."
+SPDX-License-Identifier = "CC-BY-4.0"

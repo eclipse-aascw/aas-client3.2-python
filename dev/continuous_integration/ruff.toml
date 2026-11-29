@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 aas-client3.2-python AUTHORS
+#
+# SPDX-License-Identifier: MIT
+
+target-version = "py310"
+
+[lint]
+select = [
+    "ASYNC", "B", "C4", "DTZ", "E", "ERA", "EXE", "F", "FIX", "FLY", "FURB", "G",
+    "INT", "ISC", "LOG", "N", "PERF", "PGH", "PIE", "PLC", "PLE", "PLW", "PYI",
+    "RET", "RSE", "RUF", "SIM", "SLOT", "T10", "T20", "TC", "TD", "TID", "TRY",
+    "UP", "W", "YTT"
+]
+
+# NOTE (mristin):
+# We select the rule families which point to bugs and code smells. We leave
+# the line length to black.
+ignore = [
+    "E501",
+    # We use ``typing.List``, ``typing.Optional`` & Co. for uniformity.
+    "UP006", "UP007", "UP035", "UP045",
+    # We give the context in the messages of the exceptions.
+    "TRY003",
+    # We concatenate the command lines, and black needs the formatter comments
+    # around the contracts.
+    "RUF005", "RUF028",
+]
+
+[lint.per-file-ignores]
+# NOTE (mristin):
+# The development scripts report their progress to the console.
+"dev/continuous_integration/*" = ["T201"]
+"dev/dev_scripts/*" = ["T201"]
+# NOTE (mristin):
+# The exceptions are named after the HTTP status codes, as in the design.
+"aas_client3_2/errors.py" = ["N818"]
+# NOTE (mristin):
+# The contracts of icontract bind the arguments by the names of the parameters of
+# their conditions, so the lambdas are necessary even if they only call a function.
+# The snapshots of icontract are given to the postconditions as the argument ``OLD``.
+"aas-testing-client3.2/*" = ["PLW0108", "N803"]

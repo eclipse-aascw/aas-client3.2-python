@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: 2026 aas-client3.2-python AUTHORS
+#
+# SPDX-License-Identifier: MIT
+
+[build-system]
+requires = ["setuptools", "setuptools-scm"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aas-testing-client3.2"
+# Synchronize with __init__.py, the dependency on aas-client3.2 below, and
+# the version of aas-client3.2 itself!
+version = "1.0.0rc1"
+description = "Test AAS V3.2 servers over HTTP against the specification using Python."
+readme = { file = "README.rst", content-type = "text/x-rst" }
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+  { name = "Marko Ristin", email = "marko@ristin.ch" }
+]
+keywords = ["asset administration shell", "testing", "conformance", "industry 4.0", "i4.0", "iot", "iiot"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed"
+]
+
+dependencies = [
+    "aas-client3.2==1.0.0rc1",
+    "icontract>=2.7.1,<3"
+]
+
+[project.urls]
+Homepage = "https://github.com/eclipse-aascw/aas-client3.2-python"
+Documentation = "https://eclipse-aascw.github.io/aas-client3.2-python/"
+Repository = "https://github.com/eclipse-aascw/aas-client3.2-python"
+Issues = "https://github.com/eclipse-aascw/aas-client3.2-python/issues"
+
+[tool.setuptools.packages.find]
+include = ["aas_testing_client3_2", "aas_testing_client3_2.*"]
+
+[tool.setuptools.package-data]
+"aas_testing_client3_2" = ["py.typed"]
