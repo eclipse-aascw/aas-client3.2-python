@@ -7,10 +7,11 @@ aas-testing-client3.2
     :alt: Continuous integration
 
 .. image:: https://badge.fury.io/py/aas-testing-client3.2.svg
-    :target: https://badge.fury.io/py/aas-testing-client3.2
+    :target: https://pypi.org/project/aas-testing-client3.2/
     :alt: PyPI - version
 
 .. image:: https://img.shields.io/pypi/pyversions/aas-testing-client3.2.svg
+    :target: https://pypi.org/project/aas-testing-client3.2/
     :alt: PyPI - Python Version
 
 .. image:: https://github.com/eclipse-aascw/aas-client3.2-python/actions/workflows/build-test-docs.yml/badge.svg

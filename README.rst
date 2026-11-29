@@ -11,10 +11,11 @@ Eclipse aas-client3.2-python
     :alt: Test coverage
 
 .. image:: https://badge.fury.io/py/aas-client3.2.svg
-    :target: https://badge.fury.io/py/aas-client3.2
+    :target: https://pypi.org/project/aas-client3.2/
     :alt: PyPI - version
 
 .. image:: https://img.shields.io/pypi/pyversions/aas-client3.2.svg
+    :target: https://pypi.org/project/aas-client3.2/
     :alt: PyPI - Python Version
 
 .. image:: https://github.com/eclipse-aascw/aas-client3.2-python/actions/workflows/build-test-docs.yml/badge.svg
