@@ -1,0 +1,93 @@
+# SPDX-FileCopyrightText: 2026 aas-client3.2-python AUTHORS
+#
+# SPDX-License-Identifier: MIT
+
+# Based on https://github.com/actions/starter-workflows/blob/main/ci/python-publish.yml
+name: Publish to Pypi
+
+# NOTE (mristin):
+# We publish both distributions, the client aas-client3.2 and the testing client
+# aas-testing-client3.2, which are released in lockstep: the testing client pins
+# the exact version of the client. Push to a branch ending in
+# /fixed-publishing-to-pypi to test the publishing itself.
+
+on:
+  release:
+    types: [created]
+
+  push:
+    branches:
+      - '*/fixed-publishing-to-pypi'
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install build twine
+
+    - name: Check the versions
+      env:
+        RELEASE_TAG: ${{ github.event.release.tag_name }}
+      run: |
+        python - <<'EOF'
+        import os
+        import sys
+        import tomllib
+
+        with open("pyproject.toml", "rb") as fid:
+            client = tomllib.load(fid)["project"]
+        with open("aas-testing-client3.2/pyproject.toml", "rb") as fid:
+            testing_client = tomllib.load(fid)["project"]
+
+        errors = []
+        if testing_client["version"] != client["version"]:
+            errors.append(
+                f"The testing client has the version {testing_client['version']}, "
+                f"but the client {client['version']}"
+            )
+
+        pin = f"{client['name']}=={client['version']}"
+        if pin not in testing_client["dependencies"]:
+            errors.append(f"The testing client does not depend on {pin}")
+
+        tag = os.environ.get("RELEASE_TAG", "")
+        if tag != "" and tag.removeprefix("v") != client["version"]:
+            errors.append(
+                f"The release tag {tag} does not match the version {client['version']}"
+            )
+
+        for error in errors:
+            print(error, file=sys.stderr)
+        sys.exit(1 if errors else 0)
+        EOF
+
+    - name: Build
+      run: |
+        python -m build --outdir dist .
+        python -m build --outdir dist aas-testing-client3.2
+        twine check --strict dist/*
+
+    - name: Publish
+      env:
+        TWINE_USERNAME: "__token__"
+        TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
+      # NOTE (mristin):
+      # The client goes first, since the testing client depends on it.
+      run: |
+        twine upload dist/aas_client3_2-*
+        twine upload dist/aas_testing_client3_2-*
