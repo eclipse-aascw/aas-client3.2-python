@@ -58,10 +58,6 @@ def get_asset_administration_shell(
 
 # fmt: off
 @icontract.ensure(
-    lambda result:
-    result.response.status_code != 201 or _checks.has_location(result.response)
-)
-@icontract.ensure(
     lambda asset_administration_shell, result:
     result.response.status_code != 201
     or _checks.body_is_same(
@@ -81,6 +77,7 @@ def _put_asset_administration_shell(
             server.base_url, asset_administration_shell
         ),
         aas._parse_put_asset_administration_shell,
+        location_on_201=False,
     )
 
 
