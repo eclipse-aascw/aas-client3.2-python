@@ -89,11 +89,15 @@ def exchange(
     Send :paramref:`request`, and parse the response with :paramref:`parse`.
 
     A response with 201 must have a ``Location`` header. The OpenAPI of Part 2
-    gives the header to every 201 except those of ``PutAssetAdministrationShell``
-    and ``PostAllAssetLinksById``. A new shell at the endpoint of the AAS API is
-    still a resource with a URL, which HTTP expects in ``Location`` for a 201, so
-    we check it there as well. The links of ``PostAllAssetLinksById`` have no URL
-    of their own, so that operation passes :paramref:`location_on_201` as False.
+    gives the header to every 201 except two, which pass
+    :paramref:`location_on_201` as False:
+
+    * ``PutAssetAdministrationShell`` creates the shell at the URL of the request
+      itself, ``/aas``. HTTP (RFC 9110, section 15.3.2) takes the target URI as
+      the created resource if a 201 has no ``Location``, so the header tells
+      nothing new there.
+    * ``PostAllAssetLinksById`` creates asset links, which have no URL of their
+      own that ``Location`` could give.
 
     The content type needs no check here: the parse functions of the client
     already reject a response whose content type is not the one which the request
