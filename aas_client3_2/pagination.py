@@ -16,6 +16,13 @@ For example:
 
 Each page is a separate request through the transport. Hence, a token refreshed or
 revoked between two pages takes effect on the next page.
+
+A page may have fewer items than the limit, even none: a server which filters the
+items by the access rules after paging them gives empty pages legitimately. Hence
+the helpers follow empty pages with ever new cursors without a limit of their own.
+Stop the iteration yourself, for example after a time limit, when the server is not
+known to end its listings: the Eclipse AASX Server 3.1, for example, lists no shell
+descriptors, but gives a new cursor on every empty page.
 """
 
 from typing import Any, Callable, Iterator, Optional, Protocol, Set, TypeVar

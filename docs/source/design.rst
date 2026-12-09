@@ -748,6 +748,9 @@ Hence, a token refreshed or revoked between two pages takes effect on the next p
 
 The helper stops at the first page without a cursor, and also at an empty cursor, which the specification forbids (Constraint AASa-001), since passing it back would most probably restart the listing.
 If the server gives a cursor which it has already given before, the helper raises ``RepeatedCursor`` instead of looping forever.
+Part 2 allows a page with fewer items than the limit, and a server which filters the items after paging them, for example by the access rules, gives long runs of empty pages legitimately.
+Hence the helper follows empty pages with ever new cursors without a limit of its own, as the Go client does; the users stop the iteration themselves, for example after a time limit, when the server is not known to end its listings.
+The Eclipse AASX Server 3.1, for example, lists no shell descriptors, but gives a new cursor on every empty page.
 
 Part 2 allows the servers to add properties of their own to the pages, such as ``totalCount`` in the paging metadata, but aas-core3.2 refuses every property which it does not know.
 Hence the client drops all the properties of a page but ``paging_metadata`` and ``result``, and all the properties of the paging metadata but ``cursor``, before the de-serialization, for every paged result.
