@@ -183,6 +183,10 @@ class TestResolveResultUrl(unittest.TestCase):
             "http://example.com/api/op/operation-results/h",
             "https://example.com:8443/api/op/operation-results/h",
             "//elsewhere.com/op/operation-results/h",
+            # NOTE (mristin):
+            # urlsplit reads example.com as the host, requests elsewhere.com.
+            "http://elsewhere.com\\@example.com/api/op/operation-results/h",
+            "//elsewhere.com\\@example.com/api/op/operation-results/h",
         ]:
             with self.subTest(location=location), self.assertRaises(ValueError):
                 _invocation.resolve_result_url(

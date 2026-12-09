@@ -18,6 +18,7 @@ import aas_core3_2.types as aas_types
 import tests.common as tests_common
 from aas_client3_2 import _files
 from aas_client3_2 import _metadata
+from aas_client3_2 import discovery
 from aas_client3_2 import errors
 from aas_client3_2 import http
 from aas_client3_2 import submodel_repository
@@ -1222,6 +1223,22 @@ class TestPageWithoutResult(unittest.TestCase):
         )
         with self.assertRaises(errors.UnexpectedResponse):
             submodel_repository.get_all_submodels(server)
+
+    def test_misnamed_result_of_identifiers_is_refused(self) -> None:
+        # NOTE (mristin):
+        # The pages of identifiers are parsed by the client, not by aas-core3.2.
+        server = http.Server(
+            transport=tests_common.FakeTransport(
+                [
+                    tests_common.json_response(
+                        200, b'{"paging_metadata": {}, "results": ["urn:a"]}'
+                    )
+                ]
+            ),
+            base_url=tests_common.BASE_URL,
+        )
+        with self.assertRaises(errors.UnexpectedResponse):
+            discovery.get_all_asset_administration_shell_ids_by_asset_link(server)
 
 
 class TestIdShortPathWhichIsNoSegment(unittest.TestCase):

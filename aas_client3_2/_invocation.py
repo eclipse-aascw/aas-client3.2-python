@@ -189,7 +189,11 @@ def resolve_result_url(base_url: str, status_url: str, location: str) -> str:
     """
     url = urllib.parse.urljoin(status_url, location)
 
-    if _origin(url) != _origin(base_url):
+    # NOTE (mristin):
+    # urlsplit and the HTTP libraries read the host of an authority with
+    # a backslash differently: requests sends "http://other.example\\@localhost/"
+    # to other.example, while urlsplit gives localhost.
+    if "\\" in urllib.parse.urlsplit(url).netloc or _origin(url) != _origin(base_url):
         raise ValueError(
             f"Expected the result at the origin of the server {base_url!r}, "
             f"but the server redirects to: {url!r}"

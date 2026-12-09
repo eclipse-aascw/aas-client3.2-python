@@ -230,6 +230,16 @@ def ids_result_from_jsonable(
             f"Expected a JSON object as the page, but got {type(jsonable)}"
         )
 
+    # NOTE (mristin):
+    # As aas-core3.2 does, we refuse the properties which we do not know.
+    # :py:func:`adapt_page` leaves them only in a body without ``result``, such as
+    # one with a misspelled ``results``, which would otherwise give an empty page.
+    for key in jsonable:
+        if key not in ("paging_metadata", "result"):
+            raise aas_jsonization.DeserializationException(
+                f"Unexpected property {key!r} in the page"
+            )
+
     if "paging_metadata" not in jsonable:
         raise aas_jsonization.DeserializationException(
             "The required property 'paging_metadata' is missing"

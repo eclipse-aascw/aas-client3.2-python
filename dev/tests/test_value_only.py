@@ -92,6 +92,19 @@ class TestProperty(unittest.TestCase):
             _value_only.serialize(_property("1e3", aas_types.DataTypeDefXSD.DOUBLE)),
         )
 
+    def test_other_values_are_sent_as_they_are(self) -> None:
+        # NOTE (mristin):
+        # The patterns of aas-core3.2 refuse these, but XSD allows them, and the
+        # Go client sends them.
+        for value, value_type in [
+            ("http://example.com/ä", aas_types.DataTypeDefXSD.ANY_URI),
+            ("0000-01-01", aas_types.DataTypeDefXSD.DATE),
+        ]:
+            with self.subTest(value=value):
+                self.assertEqual(
+                    value, _value_only.serialize(_property(value, value_type))
+                )
+
     def test_inexact_decimal(self) -> None:
         # NOTE (mristin):
         # A float would round these, so they are refused, as the integers beyond

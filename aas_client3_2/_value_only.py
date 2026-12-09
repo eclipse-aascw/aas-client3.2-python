@@ -137,9 +137,14 @@ def _primitive(value: str, value_type: aas_types.DataTypeDefXSD) -> aas_types.Js
         :paramref:`value_type`, or can not be represented in JSON
     """
     # NOTE (mristin):
-    # Python reads more than XSD allows, such as ``"1_000"`` as an integer or
-    # ``"1e3"`` as a decimal, so we check the lexical form first.
-    if not aas_verification.value_consistent_with_xsd_type(value, value_type):
+    # Python reads more numbers than XSD allows, such as ``"1_000"`` as an integer
+    # or ``"1e3"`` as a decimal, so we check their lexical form first, as the Go
+    # client does. The other values are sent as they are: the patterns of
+    # aas-core3.2 are stricter than XSD for some types, such as an xs:anyURI with
+    # an ``ä``.
+    if (
+        value_type in _INTEGER_TYPES or value_type in _FRACTIONAL_TYPES
+    ) and not aas_verification.value_consistent_with_xsd_type(value, value_type):
         raise ValueError(f"Expected a valid {value_type.value}, but got: {value!r}")
 
     if value_type == aas_types.DataTypeDefXSD.BOOLEAN:
