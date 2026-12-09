@@ -89,9 +89,18 @@ class _Handler(http_server.BaseHTTPRequestHandler):
                 self.close_connection = True
             return
 
-        if self.path == "/redirect":
+        if self.path in ("/redirect", "/redirect-to-another-host"):
             self.send_response(302)
-            self.send_header("Location", "/something")
+            self.send_header(
+                "Location",
+                (
+                    "/something"
+                    if self.path == "/redirect"
+                    # NOTE (mristin):
+                    # The same server, but another host for requests.
+                    else f"http://localhost:{self.server.server_address[1]}/something"
+                ),
+            )
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
@@ -179,6 +188,19 @@ class TestRequestsTransport(unittest.TestCase):
             ["/redirect", "/something"],
             [received.path for received in self.server.received],
         )
+
+    def test_redirect_to_another_host_drops_the_authorization(self) -> None:
+        request = dataclasses.replace(
+            self._request("/redirect-to-another-host", method="GET"),
+            headers={"Authorization": "Bearer secret"},
+        )
+        response = http.send(self.transport, request)
+
+        self.assertEqual(200, response.status_code)
+        first, redirected = self.server.received
+        self.assertEqual("Bearer secret", first.headers.get("Authorization"))
+        self.assertEqual("/something", redirected.path)
+        self.assertNotIn("Authorization", redirected.headers)
 
     def test_does_not_follow_the_redirects_if_asked(self) -> None:
         request = dataclasses.replace(

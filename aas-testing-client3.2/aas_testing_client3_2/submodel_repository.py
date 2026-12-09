@@ -1312,7 +1312,7 @@ def _get_submodel_element_by_path(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @_checks.checked_errors
 def get_submodel_element_by_path(
     server: http.Server,
@@ -1362,7 +1362,7 @@ def _post_submodel_element_by_path(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @icontract.require(lambda submodel_element: _checks.verifies(submodel_element))
 @icontract.snapshot(lambda submodel_element: _checks.frozen(submodel_element))
 @icontract.ensure(
@@ -1424,7 +1424,7 @@ def _put_submodel_element_by_path(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @icontract.require(lambda submodel_element: _checks.verifies(submodel_element))
 @icontract.require(
     lambda id_short_path, submodel_element: (
@@ -1462,7 +1462,7 @@ def put_submodel_element_by_path(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @icontract.require(lambda submodel_element: _checks.verifies(submodel_element))
 @icontract.require(
     lambda id_short_path, submodel_element: (
@@ -1504,7 +1504,7 @@ def patch_submodel_element_by_path(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @_checks.checked_errors
 def delete_submodel_element_by_path(
     server: http.Server, submodel_identifier: str, id_short_path: str
@@ -1548,7 +1548,7 @@ def _get_submodel_element_by_path_metadata(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @_checks.checked_errors
 def get_submodel_element_by_path_metadata(
     server: http.Server, submodel_identifier: str, id_short_path: str
@@ -1568,7 +1568,7 @@ def get_submodel_element_by_path_metadata(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @icontract.require(
     lambda submodel_element_metadata: _checks.verifies(submodel_element_metadata)
 )
@@ -1644,7 +1644,7 @@ def _get_submodel_element_by_path_value_only(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @_checks.checked_errors
 def get_submodel_element_by_path_value_only(
     server: http.Server,
@@ -1671,7 +1671,7 @@ def get_submodel_element_by_path_value_only(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @icontract.require(lambda submodel_element: _checks.verifies(submodel_element))
 @icontract.require(
     lambda id_short_path, submodel_element: (
@@ -1739,7 +1739,7 @@ def _get_submodel_element_by_path_reference(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @_checks.checked_errors
 def get_submodel_element_by_path_reference(
     server: http.Server, submodel_identifier: str, id_short_path: str
@@ -1792,7 +1792,7 @@ def _get_submodel_element_by_path_path(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @_checks.checked_errors
 def get_submodel_element_by_path_path(
     server: http.Server,
@@ -1817,7 +1817,7 @@ def get_submodel_element_by_path_path(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @contextlib.contextmanager
 @_checks.checked_errors
 def get_file_by_path(
@@ -1864,7 +1864,7 @@ def _put_file_by_path(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @_checks.checked_errors
 def put_file_by_path(
     server: http.Server,
@@ -1909,7 +1909,7 @@ def _delete_file_by_path(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @_checks.checked_errors
 def delete_file_by_path(
     server: http.Server, submodel_identifier: str, id_short_path: str
@@ -1943,7 +1943,7 @@ def _invoke_operation(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @icontract.require(lambda operation_request: _checks.verifies(operation_request))
 @icontract.snapshot(lambda operation_request: _checks.frozen(operation_request))
 @icontract.ensure(
@@ -1992,7 +1992,7 @@ def _invoke_operation_value_only(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @icontract.require(lambda operation_request: _checks.verifies(operation_request))
 @icontract.snapshot(lambda operation_request: _checks.frozen(operation_request))
 @icontract.ensure(
@@ -2023,7 +2023,12 @@ def invoke_operation_value_only(
     ).value
 
 
-@icontract.ensure(lambda result: _checks.has_location(result.response))
+@icontract.ensure(
+    lambda result: _checks.has_status_location(
+        result.response, _invocation.STATUS_SEGMENT
+    ),
+    "The location of the status ends with /operation-status/{handleId}",
+)
 @icontract.ensure(lambda result: _checks.verifies(result.value))
 def _invoke_operation_async(
     server: http.Server,
@@ -2041,7 +2046,7 @@ def _invoke_operation_async(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @icontract.require(lambda operation_request: _checks.verifies(operation_request))
 @icontract.snapshot(lambda operation_request: _checks.frozen(operation_request))
 @icontract.ensure(
@@ -2072,7 +2077,12 @@ def invoke_operation_async(
     ).value
 
 
-@icontract.ensure(lambda result: _checks.has_location(result.response))
+@icontract.ensure(
+    lambda result: _checks.has_status_location(
+        result.response, _invocation.STATUS_SEGMENT
+    ),
+    "The location of the status ends with /operation-status/{handleId}",
+)
 @icontract.ensure(lambda result: _checks.verifies(result.value))
 def _invoke_operation_async_value_only(
     server: http.Server,
@@ -2090,7 +2100,7 @@ def _invoke_operation_async_value_only(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
 @icontract.require(lambda operation_request: _checks.verifies(operation_request))
 @icontract.snapshot(lambda operation_request: _checks.frozen(operation_request))
 @icontract.ensure(
@@ -2145,8 +2155,8 @@ def _get_operation_async_status(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
-@icontract.require(lambda handle_id: handle_id not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
+@icontract.require(lambda handle_id: http.is_single_segment(handle_id))
 @_checks.checked_errors
 def get_operation_async_status(
     server: http.Server, submodel_identifier: str, id_short_path: str, handle_id: str
@@ -2196,8 +2206,8 @@ def _get_operation_async_result(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
-@icontract.require(lambda handle_id: handle_id not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
+@icontract.require(lambda handle_id: http.is_single_segment(handle_id))
 @_checks.checked_errors
 def get_operation_async_result(
     server: http.Server, submodel_identifier: str, id_short_path: str, handle_id: str
@@ -2233,8 +2243,8 @@ def _get_operation_async_result_value_only(
 
 
 @icontract.require(lambda submodel_identifier: len(submodel_identifier) > 0)
-@icontract.require(lambda id_short_path: id_short_path not in ("", ".", ".."))
-@icontract.require(lambda handle_id: handle_id not in ("", ".", ".."))
+@icontract.require(lambda id_short_path: http.is_single_segment(id_short_path))
+@icontract.require(lambda handle_id: http.is_single_segment(handle_id))
 @_checks.checked_errors
 def get_operation_async_result_value_only(
     server: http.Server, submodel_identifier: str, id_short_path: str, handle_id: str

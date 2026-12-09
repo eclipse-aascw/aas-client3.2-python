@@ -1206,6 +1206,24 @@ class TestGetAllSubmodelElementsValueOnlyAsAnObject(unittest.TestCase):
         )
 
 
+class TestPageWithoutResult(unittest.TestCase):
+    def test_misnamed_result_is_refused(self) -> None:
+        # NOTE (mristin):
+        # Dropping the unknown key would give an empty page instead of an error.
+        server = http.Server(
+            transport=tests_common.FakeTransport(
+                [
+                    tests_common.json_response(
+                        200, b'{"paging_metadata": {}, "results": []}'
+                    )
+                ]
+            ),
+            base_url=tests_common.BASE_URL,
+        )
+        with self.assertRaises(errors.UnexpectedResponse):
+            submodel_repository.get_all_submodels(server)
+
+
 class TestIdShortPathWhichIsNoSegment(unittest.TestCase):
     def test_refused_before_sending(self) -> None:
         # NOTE (mristin):

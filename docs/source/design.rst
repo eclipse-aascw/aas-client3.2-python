@@ -760,7 +760,7 @@ The exception carries the raw ``Response`` and, if the body could be parsed, the
 
 A response which can not be de-serialized raises an ``UnexpectedResponse`` which carries the raw ``Response`` and the de-serialization error.
 
-The client raises a ``ValueError`` before sending anything if an ID-short path or a handle is ``""``, ``"."`` or ``".."``.
+The client raises a ``ValueError`` before sending anything if an ID-short path, or a handle of an operation or of a bulk operation, is ``""``, ``"."`` or ``".."``; the handles of the AASX File Server are encoded in base64url, so only the empty one is refused.
 The servers resolve the dot segments of a path (RFC 3986), so such a path would address another resource; for example, deleting the element ``..`` would delete the whole submodel.
 Likewise, it refuses an empty identifier in a path, since its empty segment would address the collection instead of the item.
 
@@ -841,7 +841,7 @@ Hence the values of a single element and the values in the pages come out the sa
 The other direction is always determined: the ValueOnly serialization follows from a submodel or a submodel element itself.
 Hence the functions which patch the values take the instances of :py:mod:`aas_core3_2.types`, as all the other functions do, and the client serializes them.
 This spares the users writing the ValueOnly serialization by hand, which is easy to get wrong (*e.g.*, ``"5"`` instead of ``5`` for an ``xs:int``).
-The client raises a :py:class:`ValueError` before sending anything if an instance has no ValueOnly serialization (an operation or a capability), or if a value can not be represented in JSON (*e.g.*, an ``xs:double`` of ``INF``, an integer out of the safe range, or an ``xs:decimal`` whose JSON number would have another value, such as ``12345678901234567.89``, which would otherwise be rounded silently).
+The client raises a :py:class:`ValueError` before sending anything if an instance has no ValueOnly serialization (an operation or a capability), if a value is not valid for its XSD type (*e.g.*, ``1e3`` for an ``xs:decimal``, which Python would read), or if a value can not be represented in JSON (*e.g.*, an ``xs:double`` of ``INF``, an integer out of the safe range, or an ``xs:decimal`` whose JSON number would have another value, such as ``12345678901234567.89``, which would otherwise be rounded silently).
 
 The serialization lives in the internal module ``_value_only``, whose docstring lists the rules.
 We follow the prose, the `data type to value mapping`_ and the examples of Part 1, and the OpenAPI of Part 2, and `Eclipse BaSyx Go components`_ where they are silent.
@@ -895,7 +895,8 @@ An error status means that the invocation itself failed, for example, 405 if the
 **The handle comes from the location.**
 The server accepts an asynchronous invocation with 202, and gives the status endpoint ``.../operation-status/{handleId}`` in the header ``Location``; there is no body.
 ``invoke_operation_async`` takes the handle from the last segment of that path, and returns it as an :py:class:`aas_core3_2.types.OperationHandle`.
-For a ValueOnly invocation, Part 2 adds ``/$value`` to the endpoints, so the location may end in ``.../operation-status/{handleId}/$value``; the handle is the segment before it, and the users get the result with ``get_operation_async_result_value_only``.
+Part 2 defines the status only at ``.../operation-status/{handleId}``, also for a ValueOnly invocation, but some servers append ``/$value`` to the location of the status of a ValueOnly invocation, as Part 2 does to the endpoint of its result. The client accepts such a location of an invocation, and takes the handle from the segment before ``/$value``; the testing client reports it, and the users get the result with ``get_operation_async_result_value_only``.
+The client refuses a handle of ``.`` or ``..`` in the location with ``UnexpectedResponse``, since it could not send it back.
 The OpenAPI describes ``handleId`` in the path as "UTF8-BASE64-URL-encoded", but the client never makes up a handle: it only sends back the one from the ``Location``, which is already in the form the server expects in the path.
 Hence the client does not encode the handle in base64url again, but only URL-encodes it as a path segment.
 This works both with the servers which encode their handles in base64url, and with those which use them as they are (`Eclipse BaSyx Go components`_ give handles such as ``SMREPO-ASYNC-0WWh...``, which are not base64url-encoded).
@@ -1181,7 +1182,7 @@ The client supports this through three rules:
 
         @contextlib.contextmanager
         def send(self, request: http.Request) -> Iterator[http.StreamedResponse]:
-            if _origin_of(request.url) != self.origin:
+            if not _is_at(request.url, self.origin):
                 # NOTE: Never send the token to another host.
                 with self.inner.send(request) as response:
                     yield response
@@ -1202,6 +1203,7 @@ The client supports this through three rules:
                 yield response
 
 The recipe adds the token only for the origin of the server, and retries every request after a 401, also one without a body, such as a GET.
+It checks that the URL of the request starts with the origin followed by ``/``, as text, instead of comparing the host which :py:func:`urllib.parse.urlsplit` gives: the HTTP libraries read the host differently in URLs such as ``http://other.example\@localhost:5005/``, where `requests`_ connects to ``other.example``.
 A redirect which the inner transport follows to another host must not carry the token either: `requests`_ drops the header ``Authorization`` when the host changes, as other HTTP libraries do, while a transport which adds the token itself on every request it sends would not.
 
 A retry only happens if the transport actually reports the 401.

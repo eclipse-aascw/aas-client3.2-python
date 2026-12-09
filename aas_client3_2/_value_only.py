@@ -84,6 +84,7 @@ from typing import Dict, Final, FrozenSet, Optional, Sequence, Union
 
 import aas_core3_2.jsonization as aas_jsonization
 import aas_core3_2.types as aas_types
+import aas_core3_2.verification as aas_verification
 
 from aas_client3_2 import _json
 from aas_client3_2 import http
@@ -128,15 +129,6 @@ _FRACTIONAL_TYPES: Final[FrozenSet[aas_types.DataTypeDefXSD]] = frozenset(
 _INTEGRAL_DECIMAL_RE: Final[re.Pattern[str]] = re.compile(r"^[+-]?[0-9]+$")
 
 
-def _represents_exactly(value: str, number: float) -> bool:
-    """Check that the JSON text of :paramref:`number` has the value of :paramref:`value`."""
-    try:
-        return decimal.Decimal(value) == decimal.Decimal(repr(number))
-    except decimal.InvalidOperation:
-        # An exponent beyond the range of :py:mod:`decimal` can not be compared.
-        return False
-
-
 def _primitive(value: str, value_type: aas_types.DataTypeDefXSD) -> aas_types.JsonValue:
     """
     Convert the :paramref:`value` of a property or a range bound to JSON.
@@ -144,6 +136,12 @@ def _primitive(value: str, value_type: aas_types.DataTypeDefXSD) -> aas_types.Js
     :raises: :py:class:`ValueError` if :paramref:`value` is not a valid
         :paramref:`value_type`, or can not be represented in JSON
     """
+    # NOTE (mristin):
+    # Python reads more than XSD allows, such as ``"1_000"`` as an integer or
+    # ``"1e3"`` as a decimal, so we check the lexical form first.
+    if not aas_verification.value_consistent_with_xsd_type(value, value_type):
+        raise ValueError(f"Expected a valid {value_type.value}, but got: {value!r}")
+
     if value_type == aas_types.DataTypeDefXSD.BOOLEAN:
         if value in ("true", "1"):
             return True
@@ -177,7 +175,7 @@ def _primitive(value: str, value_type: aas_types.DataTypeDefXSD) -> aas_types.Js
         if (
             value_type == aas_types.DataTypeDefXSD.DECIMAL
             and math.isfinite(number)
-            and not _represents_exactly(value, number)
+            and decimal.Decimal(value) != decimal.Decimal(repr(number))
         ):
             raise ValueError(
                 f"Expected an xs:decimal which a JSON number represents exactly, "

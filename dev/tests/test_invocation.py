@@ -87,6 +87,25 @@ class TestHandle(unittest.TestCase):
         )
         self.assertEqual("h-1", handle.handle_id)
 
+    def test_accepted_with_a_dot_segment_as_handle(self) -> None:
+        # NOTE (mristin):
+        # The client could not send such a handle back.
+        for location in ["/op/operation-status/%2E%2E", "/op/operation-status/."]:
+            with (
+                self.subTest(location=location),
+                self.assertRaises(errors.UnexpectedResponse),
+            ):
+                _invocation.parse_accepted(_response(202, {"Location": location}))
+
+    def test_value_suffix_only_for_the_operations(self) -> None:
+        # NOTE (mristin):
+        # Part 2 defines no /$value for the status of the bulk operations.
+        with self.assertRaises(ValueError):
+            _invocation.handle_from_location("/bulk/status/h-1/$value", "/bulk/status/")
+        self.assertEqual(
+            "h-1", _invocation.handle_from_location("/bulk/status/h-1", "/bulk/status/")
+        )
+
     def test_accepted_without_location(self) -> None:
         with self.assertRaises(errors.UnexpectedResponse) as context:
             _invocation.parse_accepted(_response(202))

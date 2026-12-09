@@ -74,16 +74,29 @@ class TestProperty(unittest.TestCase):
             ),
         )
 
+    def test_invalid_lexical_form(self) -> None:
+        # NOTE (mristin):
+        # Python reads all of these, but XSD does not allow them.
+        for value, value_type in [
+            ("1e3", aas_types.DataTypeDefXSD.DECIMAL),
+            ("1e-99999999999999999999", aas_types.DataTypeDefXSD.DECIMAL),
+            ("1000", aas_types.DataTypeDefXSD.BYTE),
+            ("1_000", aas_types.DataTypeDefXSD.INT),
+            ("-1", aas_types.DataTypeDefXSD.UNSIGNED_BYTE),
+        ]:
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                _value_only.serialize(_property(value, value_type))
+
+        self.assertEqual(
+            1000.0,
+            _value_only.serialize(_property("1e3", aas_types.DataTypeDefXSD.DOUBLE)),
+        )
+
     def test_inexact_decimal(self) -> None:
         # NOTE (mristin):
         # A float would round these, so they are refused, as the integers beyond
         # the safe range are.
-        # The last is beyond the range of decimal, and a float rounds it to 0.0.
-        for value in [
-            "12345678901234567.89",
-            "0.30000000000000001",
-            "1e-99999999999999999999",
-        ]:
+        for value in ["12345678901234567.89", "0.30000000000000001"]:
             with self.subTest(value=value), self.assertRaises(ValueError):
                 _value_only.serialize(
                     _property(value, aas_types.DataTypeDefXSD.DECIMAL)

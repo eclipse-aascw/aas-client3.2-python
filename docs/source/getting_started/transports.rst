@@ -124,7 +124,14 @@ The origins are compared as text, so write the port in the origin as the server'
     def origin_of(url: str) -> str:
         """Give the scheme, the host and the port of url, such as "https://a.com"."""
         parts = urllib.parse.urlsplit(url)
-        return f"{parts.scheme}://{parts.netloc.rpartition('@')[2]}".lower()
+        return f"{parts.scheme}://{parts.netloc}".lower()
+
+
+    def is_at(url: str, origin: str) -> bool:
+        """Check that url starts with origin, followed by its path."""
+        # Compare the text, as the HTTP library reads the host differently from
+        # urlsplit in URLs such as "http://other.example\@localhost:5005/".
+        return url.lower().startswith(origin + "/")
 
 
     class BearerTransport:
@@ -143,7 +150,7 @@ The origins are compared as text, so write the port in the origin as the server'
         def send(
             self, request: aas_client_http.Request
         ) -> Iterator[aas_client_http.StreamedResponse]:
-            if origin_of(request.url) != self.origin:
+            if not is_at(request.url, self.origin):
                 # Never send the token to another host.
                 with self.inner.send(request) as response:
                     yield response

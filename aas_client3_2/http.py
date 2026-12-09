@@ -359,6 +359,22 @@ def encode_id_short_path(id_short_path: str) -> str:
     return encode_path_segment(id_short_path, "ID-short path")
 
 
+def is_single_segment(text: str) -> bool:
+    """
+    Check that :paramref:`text`, percent-encoded, addresses a single path segment.
+
+    The text ``""``, ``"."`` and ``".."`` does not: an empty segment addresses the
+    collection, and ``"."`` and ``".."`` are dot segments (RFC 3986), which the
+    servers resolve.
+
+    >>> is_single_segment("motor..speed")
+    True
+    >>> is_single_segment("..")
+    False
+    """
+    return text not in ("", ".", "..")
+
+
 def encode_path_segment(text: str, what: str) -> str:
     """
     Percent-encode :paramref:`text`, a parameter of the path, as a single segment.
@@ -377,7 +393,7 @@ def encode_path_segment(text: str, what: str) -> str:
     >>> encode_path_segment("a/b", "handle")
     'a%2Fb'
     """
-    if text in ("", ".", ".."):
+    if not is_single_segment(text):
         raise ValueError(
             f"Expected the {what} to be a single path segment, but got: {text!r}"
         )

@@ -124,14 +124,16 @@ def adapt_page(jsonable: aas_jsonization.MutableJsonable) -> None:
     Part 2 allows the servers to add properties of their own, such as
     ``totalCount`` in the paging metadata, but aas-core3.2 refuses every property
     which it does not know. Everything which is not a page is left as it is, so that
-    the de-serialization reports it.
+    the de-serialization reports it; this includes a body without ``result``, such
+    as one with a misspelled ``results``, which would otherwise give an empty page.
     """
     if not isinstance(jsonable, collections.abc.MutableMapping):
         return
 
-    for key in list(jsonable):
-        if key not in ("paging_metadata", "result"):
-            del jsonable[key]
+    if "result" in jsonable:
+        for key in list(jsonable):
+            if key not in ("paging_metadata", "result"):
+                del jsonable[key]
 
     paging_metadata = jsonable.get("paging_metadata", None)
     if isinstance(paging_metadata, collections.abc.MutableMapping):

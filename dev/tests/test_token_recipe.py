@@ -84,18 +84,27 @@ class TestTokenRecipe(unittest.TestCase):
         self.assertEqual(["Bearer old", "Bearer new"], _authorizations(inner))
 
     def test_token_only_for_the_origin(self) -> None:
+        base_urls = [
+            "http://LOCALHOST:5005",
+            "http://other.example.com:5005",
+            # NOTE (mristin):
+            # urlsplit gives the host localhost:5005 for the next one, but requests
+            # connects to other.example.
+            "http://other.example\\@localhost:5005",
+            "http://localhost:5005@other.example",
+        ]
         inner = tests_common.FakeTransport(
-            [tests_common.no_content(), tests_common.no_content()]
+            [tests_common.no_content() for _ in base_urls]
         )
         transport = _bearer_transport_class()(inner, _ORIGIN, _Tokens())
 
-        for base_url in ["http://LOCALHOST:5005", "http://other.example.com:5005"]:
+        for base_url in base_urls:
             submodel_repository.delete_submodel_by_id(
                 http.Server(transport=transport, base_url=base_url),
                 "urn:example:submodel:1",
             )
 
-        self.assertEqual(["Bearer old", None], _authorizations(inner))
+        self.assertEqual(["Bearer old", None, None, None], _authorizations(inner))
 
     def test_origin_given_as_a_base_url(self) -> None:
         inner = tests_common.FakeTransport([tests_common.no_content()])

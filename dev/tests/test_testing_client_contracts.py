@@ -4,6 +4,7 @@
 
 """Test the contracts which span several calls or a broken connection."""
 
+import inspect
 import json
 import socket
 import threading
@@ -17,7 +18,11 @@ import tests.common as tests_common
 from aas_client3_2 import errors
 from aas_client3_2 import http
 from aas_testing_client3_2 import _interruption
+from aas_testing_client3_2 import aas as plain_aas
+from aas_testing_client3_2 import aas_repository as plain_aas_repository
+from aas_testing_client3_2 import aasx_file_server as plain_aasx_file_server
 from aas_testing_client3_2 import async_bulk as plain_async_bulk
+from aas_testing_client3_2 import submodel as plain_submodel
 from aas_testing_client3_2 import submodel_repository as plain_submodel_repository
 from aas_testing_client3_2 import _snapshots
 from aas_testing_client3_2.sequential import async_bulk
@@ -298,6 +303,75 @@ class TestPathSegments(unittest.TestCase):
                     plain_async_bulk.bulk_get_async_status(server, text)
 
         self.assertEqual([], transport.requests)
+
+
+class TestEveryPathSegmentIsChecked(unittest.TestCase):
+    def test_preconditions(self) -> None:
+        # NOTE (mristin):
+        # The AASX handles are encoded in base64url, so "." and ".." are fine there.
+        checked = 0
+        for module in [
+            plain_aas,
+            plain_aas_repository,
+            plain_async_bulk,
+            plain_submodel,
+            plain_submodel_repository,
+        ]:
+            for name, function in inspect.getmembers(module, inspect.isfunction):
+                if name.startswith("_") or function.__module__ != module.__name__:
+                    continue
+                for parameter in ("id_short_path", "handle_id"):
+                    if parameter not in inspect.signature(function).parameters:
+                        continue
+                    with self.subTest(function=name, parameter=parameter):
+                        conditions = [
+                            contract.condition
+                            for group in getattr(function, "__preconditions__", [])
+                            for contract in group
+                            if contract.condition_args == [parameter]
+                        ]
+                        self.assertEqual(1, len(conditions))
+                        self.assertFalse(conditions[0](".."))
+                        self.assertTrue(conditions[0]("motor..speed"))
+                        checked += 1
+
+        self.assertGreater(checked, 90)
+
+    def test_aasx_handles_may_be_dots(self) -> None:
+        for function in [
+            plain_aasx_file_server.get_aasx_async_status,
+            plain_aasx_file_server.get_aasx_async_result,
+        ]:
+            (condition,) = [
+                contract.condition
+                for group in function.__preconditions__  # type: ignore[attr-defined]
+                for contract in group
+                if contract.condition_args == ["handle_id"]
+            ]
+            self.assertTrue(condition(".."))
+            self.assertFalse(condition(""))
+
+
+class TestStatusLocation(unittest.TestCase):
+    def _invoke(self, location: str) -> aas_types.OperationHandle:
+        transport = tests_common.FakeTransport(
+            [http.Response(status_code=202, headers={"Location": location}, body=b"")]
+        )
+        return plain_submodel_repository.invoke_operation_async_value_only(
+            http.Server(transport=transport, base_url=tests_common.BASE_URL),
+            "urn:example:submodel:1",
+            "op",
+            aas_types.OperationRequestAsyncValueOnly(client_timeout_duration="PT1S"),
+        )
+
+    def test_as_part_2_defines_it(self) -> None:
+        self.assertEqual("h-1", self._invoke("/op/operation-status/h-1").handle_id)
+
+    def test_value_suffix_is_reported(self) -> None:
+        # NOTE (mristin):
+        # The client accepts it, but Part 2 does not define it.
+        with self.assertRaises(icontract.ViolationError):
+            self._invoke("/op/operation-status/h-1/$value")
 
 
 if __name__ == "__main__":
