@@ -22,6 +22,7 @@ import aas_core3_2.jsonization as aas_jsonization
 import aas_core3_2.types as aas_types
 import icontract
 
+from aas_client3_2 import _bulk
 from aas_client3_2 import aas_registry
 from aas_client3_2 import http
 from aas_client3_2 import query_results
@@ -676,7 +677,10 @@ def query_asset_administration_shell_descriptor_ids(
     ).value
 
 
-@icontract.ensure(lambda result: _checks.has_location(result.response))
+@icontract.ensure(
+    lambda result: _checks.has_status_location(result.response, _bulk.STATUS_SEGMENT),
+    "The location of the status ends with /bulk/status/{handleId}",
+)
 @icontract.ensure(lambda result: _checks.verifies(result.value))
 def _bulk_post_asset_administration_shell_descriptor(
     server: http.Server,
@@ -728,7 +732,10 @@ def bulk_post_asset_administration_shell_descriptor(
     ).value
 
 
-@icontract.ensure(lambda result: _checks.has_location(result.response))
+@icontract.ensure(
+    lambda result: _checks.has_status_location(result.response, _bulk.STATUS_SEGMENT),
+    "The location of the status ends with /bulk/status/{handleId}",
+)
 @icontract.ensure(lambda result: _checks.verifies(result.value))
 def _bulk_put_asset_administration_shell_descriptor_by_id(
     server: http.Server,
@@ -780,7 +787,10 @@ def bulk_put_asset_administration_shell_descriptor_by_id(
     ).value
 
 
-@icontract.ensure(lambda result: _checks.has_location(result.response))
+@icontract.ensure(
+    lambda result: _checks.has_status_location(result.response, _bulk.STATUS_SEGMENT),
+    "The location of the status ends with /bulk/status/{handleId}",
+)
 @icontract.ensure(lambda result: _checks.verifies(result.value))
 def _bulk_delete_asset_administration_shell_descriptor_by_id(
     server: http.Server, aas_identifiers: Sequence[str]

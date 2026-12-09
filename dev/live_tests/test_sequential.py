@@ -36,7 +36,6 @@ from aas_client3_2 import aas_registry as client_aas_registry
 from aas_client3_2 import aasx_file_server as client_aasx_file_server
 from aas_client3_2 import errors
 from aas_client3_2 import http
-from aas_client3_2 import pagination
 from aas_client3_2 import submodel_registry as client_submodel_registry
 from aas_client3_2 import submodel_repository as client_submodel_repository
 from aas_testing_client3_2 import _checks
@@ -982,7 +981,7 @@ class TestPackageLifecycle(unittest.TestCase):
 
     @staticmethod
     def _delete_packages_of(server: http.Server, aas_identifier: str) -> None:
-        for description in pagination.iterate(
+        for description in live_tests_common.iterate(
             lambda cursor: client_aasx_file_server.get_all_aasx_package_ids(
                 server, aas_id=aas_identifier, cursor=cursor
             )

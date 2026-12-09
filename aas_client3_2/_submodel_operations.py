@@ -266,7 +266,7 @@ def parse_get_all_submodel_elements(
     variants.
     """
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(
+    return _json.parse_page(
         response, aas_jsonization.get_submodel_elements_result_from_jsonable
     )
 
@@ -355,10 +355,15 @@ def parse_get_all_submodel_elements_value_only(
     """
     Parse the response of ``GetAllSubmodelElements-ValueOnly_SubmodelRepo`` and its
     variants.
+
+    The result is accepted both as an array of single-key objects and as a single
+    object keyed by the ID-shorts (see :py:func:`_json.adapt_element_value_page`).
     """
     errors.raise_for_unexpected_status(response, {200})
     return _json.parse(
-        response, aas_jsonization.get_submodel_elements_value_result_from_jsonable
+        response,
+        aas_jsonization.get_submodel_elements_value_result_from_jsonable,
+        _json.adapt_element_value_page,
     )
 
 
@@ -391,7 +396,9 @@ def parse_get_all_submodel_elements_reference(
     variants.
     """
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(response, aas_jsonization.get_references_result_from_jsonable)
+    return _json.parse_page(
+        response, aas_jsonization.get_references_result_from_jsonable
+    )
 
 
 def build_get_all_submodel_elements_path(
@@ -425,7 +432,9 @@ def parse_get_all_submodel_elements_path(
     Parse the response of ``GetAllSubmodelElements-Path_SubmodelRepo`` and its variants.
     """
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(response, aas_jsonization.get_path_items_result_from_jsonable)
+    return _json.parse_page(
+        response, aas_jsonization.get_path_items_result_from_jsonable
+    )
 
 
 def build_get_submodel_element_by_path(

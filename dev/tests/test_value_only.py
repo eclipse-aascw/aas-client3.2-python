@@ -74,6 +74,69 @@ class TestProperty(unittest.TestCase):
             ),
         )
 
+    def test_invalid_lexical_form(self) -> None:
+        # NOTE (mristin):
+        # Python reads all of these, but XSD does not allow them.
+        for value, value_type in [
+            ("1e3", aas_types.DataTypeDefXSD.DECIMAL),
+            ("1e-99999999999999999999", aas_types.DataTypeDefXSD.DECIMAL),
+            ("1000", aas_types.DataTypeDefXSD.BYTE),
+            ("1_000", aas_types.DataTypeDefXSD.INT),
+            ("-1", aas_types.DataTypeDefXSD.UNSIGNED_BYTE),
+        ]:
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                _value_only.serialize(_property(value, value_type))
+
+        self.assertEqual(
+            1000.0,
+            _value_only.serialize(_property("1e3", aas_types.DataTypeDefXSD.DOUBLE)),
+        )
+
+    def test_other_values_are_sent_as_they_are(self) -> None:
+        # NOTE (mristin):
+        # The patterns of aas-core3.2 refuse these, but XSD allows them, and the
+        # Go client sends them.
+        for value, value_type in [
+            ("http://example.com/ä", aas_types.DataTypeDefXSD.ANY_URI),
+            ("0000-01-01", aas_types.DataTypeDefXSD.DATE),
+        ]:
+            with self.subTest(value=value):
+                self.assertEqual(
+                    value, _value_only.serialize(_property(value, value_type))
+                )
+
+    def test_inexact_decimal(self) -> None:
+        # NOTE (mristin):
+        # A float would round these, so they are refused, as the integers beyond
+        # the safe range are.
+        for value in ["12345678901234567.89", "0.30000000000000001"]:
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                _value_only.serialize(
+                    _property(value, aas_types.DataTypeDefXSD.DECIMAL)
+                )
+
+        for value, expected in [
+            ("0.1", 0.1),
+            ("-1.250", -1.25),
+            ("123456.789", 123456.789),
+        ]:
+            with self.subTest(value=value):
+                self.assertEqual(
+                    expected,
+                    _value_only.serialize(
+                        _property(value, aas_types.DataTypeDefXSD.DECIMAL)
+                    ),
+                )
+
+        # NOTE (mristin):
+        # xs:double and xs:float are binary, so rounding them is expected.
+        self.assertEqual(
+            0.3,
+            _value_only.serialize(
+                _property("0.30000000000000001", aas_types.DataTypeDefXSD.DOUBLE)
+            ),
+        )
+
     def test_infinity(self) -> None:
         with self.assertRaises(ValueError):
             _value_only.serialize(_property("INF", aas_types.DataTypeDefXSD.DOUBLE))

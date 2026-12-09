@@ -15,7 +15,6 @@ import aas_core3_2.types as aas_types
 
 import live_tests.common as live_tests_common
 from aas_client3_2 import errors
-from aas_client3_2 import pagination
 from aas_testing_client3_2 import _checks
 from aas_testing_client3_2 import submodel_registry
 
@@ -160,7 +159,7 @@ class TestSubmodelDescriptors(_Case):
 
         got = sorted(
             descriptor.id
-            for descriptor in pagination.iterate(
+            for descriptor in live_tests_common.iterate(
                 lambda cursor: submodel_registry.get_all_submodel_descriptors(
                     self.server, limit=1, cursor=cursor
                 )
@@ -189,7 +188,7 @@ class TestSubmodelDescriptors(_Case):
         def ids(created_from: datetime.datetime) -> List[str]:
             return [
                 got.id
-                for got in pagination.iterate(
+                for got in live_tests_common.iterate(
                     lambda cursor: submodel_registry.get_all_submodel_descriptors(
                         self.server, created_from=created_from, cursor=cursor
                     )
@@ -254,7 +253,7 @@ class TestQuery(_Case):
         query = aas_types.Query(condition=self.condition)
         got = sorted(
             descriptor.id
-            for descriptor in pagination.iterate(
+            for descriptor in live_tests_common.iterate(
                 lambda cursor: submodel_registry.query_submodel_descriptors(
                     self.server, query, limit=1, cursor=cursor
                 )

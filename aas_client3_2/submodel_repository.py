@@ -32,7 +32,9 @@ from aas_client3_2 import query_results
 
 def _submodel_path(submodel_identifier: str) -> str:
     """Build the path of the submodel with the given identifier."""
-    return "/submodels/" + http.encode_base64url(submodel_identifier)
+    return "/submodels/" + http.encode_id_segment(
+        submodel_identifier, "submodel identifier"
+    )
 
 
 def _query_of_submodels(
@@ -91,7 +93,9 @@ def _build_get_all_submodels(
 def _parse_get_all_submodels(response: http.Response) -> aas_types.GetSubmodelsResult:
     """Parse the response of ``GetAllSubmodels``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(response, aas_jsonization.get_submodels_result_from_jsonable)
+    return _json.parse_page(
+        response, aas_jsonization.get_submodels_result_from_jsonable
+    )
 
 
 def get_all_submodels(
@@ -262,7 +266,9 @@ def _parse_get_all_submodels_reference(
 ) -> aas_types.GetReferencesResult:
     """Parse the response of ``GetAllSubmodels-Reference``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(response, aas_jsonization.get_references_result_from_jsonable)
+    return _json.parse_page(
+        response, aas_jsonization.get_references_result_from_jsonable
+    )
 
 
 def get_all_submodels_reference(
@@ -340,7 +346,7 @@ def _parse_get_all_submodels_value_only(
 ) -> aas_types.GetSubmodelsValueResult:
     """Parse the response of ``GetAllSubmodels-ValueOnly``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(
+    return _json.parse_page(
         response, aas_jsonization.get_submodels_value_result_from_jsonable
     )
 
@@ -423,7 +429,9 @@ def _parse_get_all_submodels_path(
 ) -> aas_types.GetPathItemsResult:
     """Parse the response of ``GetAllSubmodels-Path``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(response, aas_jsonization.get_path_items_result_from_jsonable)
+    return _json.parse_page(
+        response, aas_jsonization.get_path_items_result_from_jsonable
+    )
 
 
 def get_all_submodels_path(
@@ -2281,7 +2289,7 @@ def _parse_get_all_submodels_recent_changes(
 ) -> aas_types.GetAllSubmodelsRecentChangesResult:
     """Parse the response of ``GetAllSubmodelsRecentChanges``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(
+    return _json.parse_page(
         response, aas_jsonization.get_all_submodels_recent_changes_result_from_jsonable
     )
 

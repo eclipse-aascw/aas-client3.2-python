@@ -113,10 +113,12 @@ def _append_metadata_suffix_to_model_types_of_items_in_situ(
 ) -> None:
     """
     Apply :py:func:`append_metadata_suffix_to_model_type_in_situ` in place on
-    every item of a paged result.
+    every item of a paged result, after :py:func:`_json.adapt_page`.
     """
     if not isinstance(jsonable, collections.abc.Mapping):
         return
+
+    _json.adapt_page(jsonable)
 
     result = aas_common.try_to_cast_to_array_like(jsonable.get("result", None))
     if result is not None:

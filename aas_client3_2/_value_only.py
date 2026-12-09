@@ -77,11 +77,14 @@ Eclipse BaSyx Go components:
 """
 
 import base64
+import decimal
+import math
 import re
 from typing import Dict, Final, FrozenSet, Optional, Sequence, Union
 
 import aas_core3_2.jsonization as aas_jsonization
 import aas_core3_2.types as aas_types
+import aas_core3_2.verification as aas_verification
 
 from aas_client3_2 import _json
 from aas_client3_2 import http
@@ -133,6 +136,17 @@ def _primitive(value: str, value_type: aas_types.DataTypeDefXSD) -> aas_types.Js
     :raises: :py:class:`ValueError` if :paramref:`value` is not a valid
         :paramref:`value_type`, or can not be represented in JSON
     """
+    # NOTE (mristin):
+    # Python reads more numbers than XSD allows, such as ``"1_000"`` as an integer
+    # or ``"1e3"`` as a decimal, so we check their lexical form first, as the Go
+    # client does. The other values are sent as they are: the patterns of
+    # aas-core3.2 are stricter than XSD for some types, such as an xs:anyURI with
+    # an ``ä``.
+    if (
+        value_type in _INTEGER_TYPES or value_type in _FRACTIONAL_TYPES
+    ) and not aas_verification.value_consistent_with_xsd_type(value, value_type):
+        raise ValueError(f"Expected a valid {value_type.value}, but got: {value!r}")
+
     if value_type == aas_types.DataTypeDefXSD.BOOLEAN:
         if value in ("true", "1"):
             return True
@@ -157,7 +171,23 @@ def _primitive(value: str, value_type: aas_types.DataTypeDefXSD) -> aas_types.Js
         # NOTE (mristin):
         # An ``INF`` or a ``NaN`` passes here, and is rejected by aas-core3.2 in
         # :py:func:`serialize`, as JSON can not represent it.
-        return float(value)
+        number = float(value)
+
+        # NOTE (mristin):
+        # An xs:decimal has an arbitrary precision. We refuse it if the number
+        # written to JSON would have another value, as we refuse the integers
+        # beyond the safe range, instead of rounding it silently.
+        if (
+            value_type == aas_types.DataTypeDefXSD.DECIMAL
+            and math.isfinite(number)
+            and decimal.Decimal(value) != decimal.Decimal(repr(number))
+        ):
+            raise ValueError(
+                f"Expected an xs:decimal which a JSON number represents exactly, "
+                f"but got: {value!r}"
+            )
+
+        return number
 
     return value
 

@@ -42,7 +42,9 @@ _THUMBNAIL_PATH: Final[str] = "/asset-information/thumbnail"
 
 def _submodel_path(submodel_identifier: str) -> str:
     """Build the path of the submodel through the shell, relative to its endpoint."""
-    return "/submodels/" + http.encode_base64url(submodel_identifier)
+    return "/submodels/" + http.encode_id_segment(
+        submodel_identifier, "submodel identifier"
+    )
 
 
 def _build_get_asset_administration_shell(base_url: str) -> http.Request:
@@ -229,7 +231,9 @@ def _parse_get_all_submodel_references(
 ) -> aas_types.GetReferencesResult:
     """Parse the response of ``GetAllSubmodelReferences``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(response, aas_jsonization.get_references_result_from_jsonable)
+    return _json.parse_page(
+        response, aas_jsonization.get_references_result_from_jsonable
+    )
 
 
 def get_all_submodel_references(
@@ -300,7 +304,7 @@ def _build_delete_submodel_reference(
             base_url,
             _SHELL_PATH
             + "/submodel-refs/"
-            + http.encode_base64url(submodel_identifier),
+            + http.encode_id_segment(submodel_identifier, "submodel identifier"),
         ),
     )
 

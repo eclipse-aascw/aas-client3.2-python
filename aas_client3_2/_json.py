@@ -115,6 +115,65 @@ def parse(
         raise errors.UnexpectedResponse(response, exception) from exception
 
 
+def adapt_page(jsonable: aas_jsonization.MutableJsonable) -> None:
+    """
+    Remove from a parsed paged result, in place, all the properties but
+    ``paging_metadata`` and ``result``, and all the properties of its paging
+    metadata but ``cursor``.
+
+    Part 2 allows the servers to add properties of their own, such as
+    ``totalCount`` in the paging metadata, but aas-core3.2 refuses every property
+    which it does not know. Everything which is not a page is left as it is, so that
+    the de-serialization reports it; this includes a body without ``result``, such
+    as one with a misspelled ``results``, which would otherwise give an empty page.
+    """
+    if not isinstance(jsonable, collections.abc.MutableMapping):
+        return
+
+    if "result" in jsonable:
+        for key in list(jsonable):
+            if key not in ("paging_metadata", "result"):
+                del jsonable[key]
+
+    paging_metadata = jsonable.get("paging_metadata", None)
+    if isinstance(paging_metadata, collections.abc.MutableMapping):
+        for key in list(paging_metadata):
+            if key != "cursor":
+                del paging_metadata[key]
+
+
+def adapt_element_value_page(jsonable: aas_jsonization.MutableJsonable) -> None:
+    """
+    Adapt in place a parsed page of the ValueOnly serializations of submodel
+    elements, after :py:func:`adapt_page`.
+
+    The prose of Part 2 and the Eclipse BaSyx components give the result as an array
+    of JSON objects with a single key, the ID-short of the element, which
+    aas-core3.2 expects. The OpenAPI gives it as a single JSON object keyed by the
+    ID-shorts instead; we turn such an object into the array, in the order of its
+    keys in the body, which :py:func:`json.loads` keeps.
+    """
+    if not isinstance(jsonable, collections.abc.MutableMapping):
+        return
+
+    adapt_page(jsonable)
+
+    result = jsonable.get("result", None)
+    if isinstance(result, collections.abc.Mapping):
+        jsonable["result"] = [{key: value} for key, value in result.items()]
+
+
+def parse_page(
+    response: http.Response,
+    from_jsonable: Callable[[aas_jsonization.Jsonable], T],
+) -> T:
+    """
+    Parse a paged result (see :py:func:`parse`), ignoring the properties which the
+    server adds (see :py:func:`adapt_page`).
+    """
+    return parse(response, from_jsonable, adapt_page)
+
+
 def path_items_from_jsonable(jsonable: aas_jsonization.Jsonable) -> List[str]:
     """
     De-serialize a bare JSON array of ID-short paths.
@@ -151,7 +210,8 @@ def ids_result_from_jsonable(
     jsonable: aas_jsonization.Jsonable,
 ) -> query_results.IdsResult:
     """
-    De-serialize a page of the identifiers.
+    De-serialize a page of the identifiers; parse it with :py:func:`parse_page`,
+    which drops the properties of the servers.
 
     aas-core3.2 does not formalize the pages of bare identifiers, which the queries
     with ``"$select": "id"`` and the Discovery API give, so we parse them here.
@@ -170,10 +230,14 @@ def ids_result_from_jsonable(
             f"Expected a JSON object as the page, but got {type(jsonable)}"
         )
 
+    # NOTE (mristin):
+    # As aas-core3.2 does, we refuse the properties which we do not know.
+    # :py:func:`adapt_page` leaves them only in a body without ``result``, such as
+    # one with a misspelled ``results``, which would otherwise give an empty page.
     for key in jsonable:
         if key not in ("paging_metadata", "result"):
             raise aas_jsonization.DeserializationException(
-                f"Unexpected property: {key}"
+                f"Unexpected property {key!r} in the page"
             )
 
     if "paging_metadata" not in jsonable:

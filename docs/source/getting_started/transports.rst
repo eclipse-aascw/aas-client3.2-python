@@ -17,6 +17,7 @@ The Ready-Made Transport
 
     import contextlib
     import dataclasses
+    import urllib.parse
     from typing import Iterator
 
     import requests
@@ -96,7 +97,9 @@ Refresh a Token
 ===============
 
 If you obtain the tokens yourself, a wrapping transport can ask for the current token on every request, and retry once with a fresh token if the server responds with 401.
-The bodies of the requests can be iterated anew, so the retry also works for the uploads of large files:
+The bodies of the requests can be iterated anew, so the retry also works for the uploads of large files.
+The transport adds the token only to the requests to the origin of the server, so that it never reaches another host; the ready-made transport drops the token itself if it follows a redirect to another host.
+The origins are compared as text, so write the port in the origin as the server's URLs do, either both with the default port (such as ``:443``) or both without it:
 
 .. code-block:: python
 
@@ -118,19 +121,41 @@ The bodies of the requests can be iterated anew, so the retry also works for the
         return dataclasses.replace(request, headers=headers)
 
 
+    def origin_of(url: str) -> str:
+        """Give the scheme, the host and the port of url, such as "https://a.com"."""
+        parts = urllib.parse.urlsplit(url)
+        return f"{parts.scheme}://{parts.netloc}".lower()
+
+
+    def is_at(url: str, origin: str) -> bool:
+        """Check that url starts with origin, followed by its path."""
+        # Compare the text, as the HTTP library reads the host differently from
+        # urlsplit in URLs such as "http://other.example\@localhost:5005/".
+        return url.lower().startswith(origin + "/")
+
+
     class BearerTransport:
         def __init__(
             self,
             inner: aas_client_http.Transport,
+            origin: str,
             provider: TokenProvider,
         ) -> None:
             self.inner = inner
+            # Such as the base URL; the path is ignored.
+            self.origin = origin_of(origin)
             self.provider = provider
 
         @contextlib.contextmanager
         def send(
             self, request: aas_client_http.Request
         ) -> Iterator[aas_client_http.StreamedResponse]:
+            if not is_at(request.url, self.origin):
+                # Never send the token to another host.
+                with self.inner.send(request) as response:
+                    yield response
+                return
+
             with self.inner.send(
                 with_token(request, self.provider.token())
             ) as response:
@@ -147,7 +172,9 @@ The bodies of the requests can be iterated anew, so the retry also works for the
 
 
     authenticated_server = aas_client_http.Server(
-        transport=BearerTransport(transport, TokenProvider()),
+        transport=BearerTransport(
+            transport, "http://localhost:5005", TokenProvider()
+        ),
         base_url="http://localhost:5005",
     )
 

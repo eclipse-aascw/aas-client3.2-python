@@ -129,6 +129,47 @@ class TestDisagreements(unittest.TestCase):
         ]
         self.assertEqual([], routes.disagreements(all_routes))
 
+    def test_values_which_the_client_does_not_serialize(self) -> None:
+        # NOTE (mristin):
+        # The client refuses this xs:decimal, since a JSON number would round it,
+        # but a server may give it rounded.
+        submodel = aas_types.Submodel(
+            id=_SUBMODEL_ID,
+            submodel_elements=[
+                aas_types.Property(
+                    id_short="pi",
+                    value_type=aas_types.DataTypeDefXSD.DECIMAL,
+                    value="3.14159265358979323846",
+                )
+            ],
+        )
+
+        def read(view: routes.View, id_short_path: Optional[str]) -> Any:
+            instance = (
+                submodel
+                if id_short_path is None
+                else submodel.submodel_elements[0]  # type: ignore[index]
+            )
+            if view is routes.View.NORMAL:
+                return copy.deepcopy(instance)
+            if view is routes.View.METADATA:
+                return _metadata(instance)
+            if view is routes.View.VALUE:
+                return (
+                    {"pi": 3.141592653589793}
+                    if id_short_path is None
+                    else 3.141592653589793
+                )
+            if view is routes.View.REFERENCE:
+                return _reference(id_short_path)
+            return ["pi"]
+
+        all_routes = [
+            routes.Route(name="first", read=read),
+            routes.Route(name="second", read=read),
+        ]
+        self.assertEqual([], routes.disagreements(all_routes))
+
     def test_a_denied_route(self) -> None:
         all_routes = [
             routes.Route(name="first", read=_faithful(_submodel())),

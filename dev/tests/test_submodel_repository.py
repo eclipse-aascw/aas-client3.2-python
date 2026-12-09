@@ -18,6 +18,7 @@ import aas_core3_2.types as aas_types
 import tests.common as tests_common
 from aas_client3_2 import _files
 from aas_client3_2 import _metadata
+from aas_client3_2 import discovery
 from aas_client3_2 import errors
 from aas_client3_2 import http
 from aas_client3_2 import submodel_repository
@@ -1133,6 +1134,137 @@ class TestErrors(unittest.TestCase):
                 _SUBMODEL_ID,
                 "motor",
             )
+
+
+class TestPagesWithPropertiesOfTheServer(unittest.TestCase):
+    def test_properties_of_the_server_are_ignored(self) -> None:
+        # NOTE (mristin):
+        # Part 2 allows the servers to add properties of their own.
+        server = http.Server(
+            transport=tests_common.FakeTransport(
+                [
+                    tests_common.json_response(
+                        200,
+                        b'{"paging_metadata": {"cursor": "c1", "totalCount": 2}, '
+                        b'"result": [{"modelType": "Submodel", "id": "urn:a"}], '
+                        b'"self": "/submodels"}',
+                    ),
+                    tests_common.json_response(
+                        200,
+                        b'{"paging_metadata": {"totalCount": 2}, '
+                        b'"result": [{"modelType": "Submodel", "id": "urn:b"}], '
+                        b'"self": "/submodels"}',
+                    ),
+                ]
+            ),
+            base_url=tests_common.BASE_URL,
+        )
+
+        first = submodel_repository.get_all_submodels(server)
+        self.assertEqual("c1", first.paging_metadata.cursor)
+        second = submodel_repository.get_all_submodels(server, cursor="c1")
+        self.assertIsNone(second.paging_metadata.cursor)
+
+        self.assertEqual(
+            ["urn:a", "urn:b"],
+            [
+                submodel.id
+                for page in (first, second)
+                for submodel in (page.result or [])
+            ],
+        )
+
+    def test_metadata_page(self) -> None:
+        server = _server(
+            tests_common.json_response(
+                200,
+                b'{"paging_metadata": {"totalCount": 1}, "total": 1, '
+                b'"result": [{"modelType": "Submodel", "id": "urn:a"}]}',
+            )
+        )
+        page = submodel_repository.get_all_submodels_metadata(server)
+        self.assertEqual(["urn:a"], [item.id for item in page.result or []])
+
+
+class TestGetAllSubmodelElementsValueOnlyAsAnObject(unittest.TestCase):
+    def test_object_keyed_by_id_shorts(self) -> None:
+        # NOTE (mristin):
+        # The OpenAPI gives the result as an object keyed by the ID-shorts; the
+        # order of its keys is kept, also where it is not alphabetical.
+        got = submodel_repository.get_all_submodel_elements_value_only(
+            _server(
+                tests_common.json_response(
+                    200,
+                    b'{"paging_metadata": {}, "result": '
+                    b'{"speed": 1.5, "readings": [10, null], "active": true}}',
+                )
+            ),
+            _SUBMODEL_ID,
+        )
+        self.assertEqual(
+            [{"speed": 1.5}, {"readings": [10.0, None]}, {"active": True}],
+            got.result,
+        )
+
+
+class TestPageWithoutResult(unittest.TestCase):
+    def test_misnamed_result_is_refused(self) -> None:
+        # NOTE (mristin):
+        # Dropping the unknown key would give an empty page instead of an error.
+        server = http.Server(
+            transport=tests_common.FakeTransport(
+                [
+                    tests_common.json_response(
+                        200, b'{"paging_metadata": {}, "results": []}'
+                    )
+                ]
+            ),
+            base_url=tests_common.BASE_URL,
+        )
+        with self.assertRaises(errors.UnexpectedResponse):
+            submodel_repository.get_all_submodels(server)
+
+    def test_misnamed_result_of_identifiers_is_refused(self) -> None:
+        # NOTE (mristin):
+        # The pages of identifiers are parsed by the client, not by aas-core3.2.
+        server = http.Server(
+            transport=tests_common.FakeTransport(
+                [
+                    tests_common.json_response(
+                        200, b'{"paging_metadata": {}, "results": ["urn:a"]}'
+                    )
+                ]
+            ),
+            base_url=tests_common.BASE_URL,
+        )
+        with self.assertRaises(errors.UnexpectedResponse):
+            discovery.get_all_asset_administration_shell_ids_by_asset_link(server)
+
+
+class TestIdShortPathWhichIsNoSegment(unittest.TestCase):
+    def test_refused_before_sending(self) -> None:
+        # NOTE (mristin):
+        # ".." would address the submodel itself, after the server resolves the
+        # dot segment, so the deletion would delete the submodel.
+        for path in ["", ".", ".."]:
+            with self.subTest(path=path):
+                transport = tests_common.FakeTransport([])
+                server = http.Server(
+                    transport=transport, base_url=tests_common.BASE_URL
+                )
+                with self.assertRaises(ValueError):
+                    submodel_repository.delete_submodel_element_by_path(
+                        server, _SUBMODEL_ID, path
+                    )
+                with self.assertRaises(ValueError):
+                    submodel_repository.get_operation_async_status(
+                        server, _SUBMODEL_ID, path, _HANDLE_ID
+                    )
+                with self.assertRaises(ValueError):
+                    submodel_repository.get_operation_async_status(
+                        server, _SUBMODEL_ID, _OPERATION_PATH, path
+                    )
+                self.assertEqual([], transport.requests)
 
 
 if __name__ == "__main__":

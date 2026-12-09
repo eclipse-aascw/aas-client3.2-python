@@ -32,7 +32,9 @@ from aas_client3_2 import query_results
 
 def _submodel_descriptor_path(submodel_identifier: str) -> str:
     """Build the path of the descriptor of the submodel with the given identifier."""
-    return "/submodel-descriptors/" + http.encode_base64url(submodel_identifier)
+    return "/submodel-descriptors/" + http.encode_id_segment(
+        submodel_identifier, "submodel identifier"
+    )
 
 
 def _build_get_all_submodel_descriptors(
@@ -58,7 +60,7 @@ def _parse_get_all_submodel_descriptors(
 ) -> aas_types.GetSubmodelDescriptorsResult:
     """Parse the response of ``GetAllSubmodelDescriptors``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(
+    return _json.parse_page(
         response, aas_jsonization.get_submodel_descriptors_result_from_jsonable
     )
 

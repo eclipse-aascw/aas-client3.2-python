@@ -28,10 +28,10 @@ from aas_client3_2 import errors
 from aas_client3_2 import http
 
 #: Path segment of the status endpoint, followed by the handle
-_STATUS_SEGMENT: Final[str] = "/operation-status/"
+STATUS_SEGMENT: Final[str] = "/operation-status/"
 
 
-def handle_from_location(location: str, status_segment: str = _STATUS_SEGMENT) -> str:
+def handle_from_location(location: str, status_segment: str = STATUS_SEGMENT) -> str:
     """
     Take the handle from :paramref:`location` of an accepted invocation.
 
@@ -44,9 +44,18 @@ def handle_from_location(location: str, status_segment: str = _STATUS_SEGMENT) -
         ``/operation-status/`` or ``/bulk/status/``
     :returns: the handle, URL-decoded
     :raises: :py:class:`ValueError` if :paramref:`location` does not end with
-        :paramref:`status_segment` followed by the handle
+        :paramref:`status_segment` followed by the handle, or if the handle is
+        ``"."`` or ``".."``, which the client could not send back
+
+    Part 2 defines the status of an invocation only at
+    ``.../operation-status/{handleId}``, also for a ValueOnly invocation, but
+    some servers give the location of the status of a ValueOnly invocation with
+    ``/$value`` appended. We accept such a location of an invocation, and take the
+    handle from the segment before ``/$value``; the testing client reports it.
     """
     path = urllib.parse.urlsplit(location).path
+    if status_segment == STATUS_SEGMENT:
+        path = path.removesuffix("/$value")
     index = path.rfind(status_segment)
     segment = path[index + len(status_segment) :] if index >= 0 else ""
 
@@ -56,7 +65,14 @@ def handle_from_location(location: str, status_segment: str = _STATUS_SEGMENT) -
             f"{status_segment}{{handleId}}, but got: {location!r}"
         )
 
-    return urllib.parse.unquote(segment)
+    handle_id = urllib.parse.unquote(segment)
+    if not http.is_single_segment(handle_id):
+        raise ValueError(
+            f"Expected the handle in the location of the status to be a single "
+            f"path segment, but got: {location!r}"
+        )
+
+    return handle_id
 
 
 def encode_handle_id(handle_id: str) -> str:
@@ -67,12 +83,15 @@ def encode_handle_id(handle_id: str) -> str:
     not encode it again in base64url, since the client never makes up a handle.
     It only sends back the handle from the ``Location`` of the server, which is
     already in the form the server expects in the path.
+
+    :raises: :py:class:`ValueError` if :paramref:`handle_id` is ``""``, ``"."`` or
+        ``".."`` (see :py:func:`aas_client3_2.http.encode_path_segment`)
     """
-    return urllib.parse.quote(handle_id, safe="")
+    return http.encode_path_segment(handle_id, "handle")
 
 
 def parse_accepted(
-    response: http.Response, status_segment: str = _STATUS_SEGMENT
+    response: http.Response, status_segment: str = STATUS_SEGMENT
 ) -> aas_types.OperationHandle:
     """
     Parse the response of an asynchronous invocation.
@@ -170,7 +189,11 @@ def resolve_result_url(base_url: str, status_url: str, location: str) -> str:
     """
     url = urllib.parse.urljoin(status_url, location)
 
-    if _origin(url) != _origin(base_url):
+    # NOTE (mristin):
+    # urlsplit and the HTTP libraries read the host of an authority with
+    # a backslash differently: requests sends "http://other.example\\@localhost/"
+    # to other.example, while urlsplit gives localhost.
+    if "\\" in urllib.parse.urlsplit(url).netloc or _origin(url) != _origin(base_url):
         raise ValueError(
             f"Expected the result at the origin of the server {base_url!r}, "
             f"but the server redirects to: {url!r}"

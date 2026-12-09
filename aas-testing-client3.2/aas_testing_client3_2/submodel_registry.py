@@ -22,6 +22,7 @@ import aas_core3_2.jsonization as aas_jsonization
 import aas_core3_2.types as aas_types
 import icontract
 
+from aas_client3_2 import _bulk
 from aas_client3_2 import http
 from aas_client3_2 import query_results
 from aas_client3_2 import submodel_registry
@@ -372,7 +373,10 @@ def query_submodel_descriptor_ids(
     ).value
 
 
-@icontract.ensure(lambda result: _checks.has_location(result.response))
+@icontract.ensure(
+    lambda result: _checks.has_status_location(result.response, _bulk.STATUS_SEGMENT),
+    "The location of the status ends with /bulk/status/{handleId}",
+)
 @icontract.ensure(lambda result: _checks.verifies(result.value))
 def _bulk_post_submodel(
     server: http.Server, submodel_descriptors: Sequence[aas_types.SubmodelDescriptor]
@@ -413,7 +417,10 @@ def bulk_post_submodel(
     return _bulk_post_submodel(server, submodel_descriptors).value
 
 
-@icontract.ensure(lambda result: _checks.has_location(result.response))
+@icontract.ensure(
+    lambda result: _checks.has_status_location(result.response, _bulk.STATUS_SEGMENT),
+    "The location of the status ends with /bulk/status/{handleId}",
+)
 @icontract.ensure(lambda result: _checks.verifies(result.value))
 def _bulk_put_submodel_descriptors_by_id(
     server: http.Server, submodel_descriptors: Sequence[aas_types.SubmodelDescriptor]
@@ -454,7 +461,10 @@ def bulk_put_submodel_descriptors_by_id(
     return _bulk_put_submodel_descriptors_by_id(server, submodel_descriptors).value
 
 
-@icontract.ensure(lambda result: _checks.has_location(result.response))
+@icontract.ensure(
+    lambda result: _checks.has_status_location(result.response, _bulk.STATUS_SEGMENT),
+    "The location of the status ends with /bulk/status/{handleId}",
+)
 @icontract.ensure(lambda result: _checks.verifies(result.value))
 def _bulk_delete_submodel_descriptors_by_id(
     server: http.Server, submodel_identifiers: Sequence[str]

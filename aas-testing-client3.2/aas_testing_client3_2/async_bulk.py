@@ -54,7 +54,7 @@ def _bulk_get_async_status(
     )
 
 
-@icontract.require(lambda handle_id: len(handle_id) > 0)
+@icontract.require(lambda handle_id: http.is_single_segment(handle_id))
 @_checks.checked_errors
 def bulk_get_async_status(server: http.Server, handle_id: str) -> async_bulk.BulkStatus:
     """
@@ -68,7 +68,7 @@ def bulk_get_async_status(server: http.Server, handle_id: str) -> async_bulk.Bul
     return _bulk_get_async_status(server, handle_id).value
 
 
-@icontract.require(lambda handle_id: len(handle_id) > 0)
+@icontract.require(lambda handle_id: http.is_single_segment(handle_id))
 @_checks.checked_errors
 def bulk_get_async_result(server: http.Server, handle_id: str) -> None:
     """

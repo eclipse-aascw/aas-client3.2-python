@@ -24,7 +24,6 @@ import live_tests.common as live_tests_common
 from aas_client3_2 import _metadata
 from aas_client3_2 import _value_only
 from aas_client3_2 import errors
-from aas_client3_2 import pagination
 from aas_testing_client3_2 import _checks
 from aas_testing_client3_2 import submodel_repository
 
@@ -283,7 +282,7 @@ class TestSubmodelRepository(unittest.TestCase):
 
         got = [
             submodel.id
-            for submodel in pagination.iterate(
+            for submodel in live_tests_common.iterate(
                 lambda cursor: submodel_repository.get_all_submodels(
                     self.server, id_short=id_short, limit=1, cursor=cursor
                 )
@@ -293,7 +292,7 @@ class TestSubmodelRepository(unittest.TestCase):
 
         references = [
             reference.keys[0].value
-            for reference in pagination.iterate(
+            for reference in live_tests_common.iterate(
                 lambda cursor: submodel_repository.get_all_submodels_reference(
                     self.server, id_short=id_short, limit=2, cursor=cursor
                 )
@@ -325,7 +324,7 @@ class TestSubmodelRepository(unittest.TestCase):
 
         got = [
             submodel.id
-            for submodel in pagination.iterate(
+            for submodel in live_tests_common.iterate(
                 lambda cursor: submodel_repository.get_all_submodels(
                     self.server, semantic_id=semantic_id, cursor=cursor
                 )
@@ -335,7 +334,7 @@ class TestSubmodelRepository(unittest.TestCase):
 
         references = [
             reference.keys[0].value
-            for reference in pagination.iterate(
+            for reference in live_tests_common.iterate(
                 lambda cursor: submodel_repository.get_all_submodels_reference(
                     self.server, semantic_id=semantic_id, cursor=cursor
                 )
@@ -396,7 +395,7 @@ class TestSubmodelElements(unittest.TestCase):
     def test_get_all_submodel_elements_in_pages(self) -> None:
         got = [
             element.id_short
-            for element in pagination.iterate(
+            for element in live_tests_common.iterate(
                 lambda cursor: submodel_repository.get_all_submodel_elements(
                     self.server, self.submodel_identifier, limit=1, cursor=cursor
                 )
@@ -410,7 +409,7 @@ class TestSubmodelElements(unittest.TestCase):
     def test_get_all_submodel_elements_metadata_in_pages(self) -> None:
         got = sorted(
             (str(metadata.id_short), type(metadata).__name__)
-            for metadata in pagination.iterate(
+            for metadata in live_tests_common.iterate(
                 lambda cursor: submodel_repository.get_all_submodel_elements_metadata(
                     self.server, self.submodel_identifier, limit=1, cursor=cursor
                 )
@@ -776,7 +775,7 @@ class TestValueOnly(unittest.TestCase):
 
     def test_get_all_submodel_elements_value_only(self) -> None:
         got: Dict[str, object] = {}
-        for item in pagination.iterate(
+        for item in live_tests_common.iterate(
             lambda cursor: submodel_repository.get_all_submodel_elements_value_only(
                 self.server, self.submodel_identifier, limit=5, cursor=cursor
             )
@@ -966,7 +965,7 @@ class TestReferenceAndPath(unittest.TestCase):
 
     def test_get_all_submodel_elements_reference_in_pages(self) -> None:
         got = list(
-            pagination.iterate(
+            live_tests_common.iterate(
                 lambda cursor: submodel_repository.get_all_submodel_elements_reference(
                     self.server, self.submodel_identifier, limit=2, cursor=cursor
                 )
@@ -1038,7 +1037,7 @@ class TestReferenceAndPath(unittest.TestCase):
 
     def test_get_all_submodel_elements_path_in_pages(self) -> None:
         got = list(
-            pagination.iterate(
+            live_tests_common.iterate(
                 lambda cursor: submodel_repository.get_all_submodel_elements_path(
                     self.server, self.submodel_identifier, limit=3, cursor=cursor
                 )
@@ -1699,7 +1698,7 @@ class TestRecentChanges(unittest.TestCase):
 
         got = [
             change.id
-            for change in pagination.iterate(
+            for change in live_tests_common.iterate(
                 lambda cursor: submodel_repository.get_all_submodels_recent_changes(
                     self.server, id_short=self.id_short, limit=1, cursor=cursor
                 )
@@ -1793,7 +1792,7 @@ class TestQuery(unittest.TestCase):
         query = aas_types.Query(condition=_id_short_is(self.id_short))
         got = sorted(
             submodel.id
-            for submodel in pagination.iterate(
+            for submodel in live_tests_common.iterate(
                 lambda cursor: submodel_repository.query_submodels(
                     self.server, query, limit=1, cursor=cursor
                 )
@@ -1805,7 +1804,7 @@ class TestQuery(unittest.TestCase):
             select=aas_types.QuerySelect.ID, condition=_id_short_is(self.id_short)
         )
         got_ids = sorted(
-            pagination.iterate(
+            live_tests_common.iterate(
                 lambda cursor: submodel_repository.query_submodel_ids(
                     self.server, ids_query, limit=1, cursor=cursor
                 )

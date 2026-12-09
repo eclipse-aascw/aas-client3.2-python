@@ -58,11 +58,25 @@ class TestHandle(unittest.TestCase):
     def test_base64url_handle_is_not_encoded_again(self) -> None:
         self.assertEqual("aDE", _invocation.encode_handle_id("aDE"))
 
+    def test_from_value_only_location(self) -> None:
+        self.assertEqual(
+            "h-1",
+            _invocation.handle_from_location(
+                "/submodel-elements/op/operation-status/h-1/$value"
+            ),
+        )
+
+    def test_handle_which_is_no_segment(self) -> None:
+        for handle_id in ["", ".", ".."]:
+            with self.subTest(handle_id=handle_id), self.assertRaises(ValueError):
+                _invocation.encode_handle_id(handle_id)
+
     def test_location_without_a_handle(self) -> None:
         for location in [
             "/submodel-elements/op",
             "/submodel-elements/op/operation-status/",
             "/submodel-elements/op/operation-status/h/more",
+            "/submodel-elements/op/operation-status/$value",
         ]:
             with self.subTest(location=location), self.assertRaises(ValueError):
                 _invocation.handle_from_location(location)
@@ -72,6 +86,25 @@ class TestHandle(unittest.TestCase):
             _response(202, {"Location": "/op/operation-status/h-1"})
         )
         self.assertEqual("h-1", handle.handle_id)
+
+    def test_accepted_with_a_dot_segment_as_handle(self) -> None:
+        # NOTE (mristin):
+        # The client could not send such a handle back.
+        for location in ["/op/operation-status/%2E%2E", "/op/operation-status/."]:
+            with (
+                self.subTest(location=location),
+                self.assertRaises(errors.UnexpectedResponse),
+            ):
+                _invocation.parse_accepted(_response(202, {"Location": location}))
+
+    def test_value_suffix_only_for_the_operations(self) -> None:
+        # NOTE (mristin):
+        # Part 2 defines no /$value for the status of the bulk operations.
+        with self.assertRaises(ValueError):
+            _invocation.handle_from_location("/bulk/status/h-1/$value", "/bulk/status/")
+        self.assertEqual(
+            "h-1", _invocation.handle_from_location("/bulk/status/h-1", "/bulk/status/")
+        )
 
     def test_accepted_without_location(self) -> None:
         with self.assertRaises(errors.UnexpectedResponse) as context:
@@ -150,6 +183,10 @@ class TestResolveResultUrl(unittest.TestCase):
             "http://example.com/api/op/operation-results/h",
             "https://example.com:8443/api/op/operation-results/h",
             "//elsewhere.com/op/operation-results/h",
+            # NOTE (mristin):
+            # urlsplit reads example.com as the host, requests elsewhere.com.
+            "http://elsewhere.com\\@example.com/api/op/operation-results/h",
+            "//elsewhere.com\\@example.com/api/op/operation-results/h",
         ]:
             with self.subTest(location=location), self.assertRaises(ValueError):
                 _invocation.resolve_result_url(

@@ -182,6 +182,7 @@ Use it with the ``BearerTransport`` of :doc:`transports`, which also retries onc
             aas_client_requests_transport.RequestsTransport(
                 requests.Session()
             ),
+            "https://aas.example.com",
             provider,
         ),
         base_url="https://aas.example.com/api/v3.2",

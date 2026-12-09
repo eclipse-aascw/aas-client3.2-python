@@ -306,6 +306,27 @@ def has_location(response: http.Response) -> bool:
     return location is not None and len(location.strip()) > 0
 
 
+def has_status_location(response: http.Response, status_segment: str) -> bool:
+    """
+    Check that the ``Location`` of :paramref:`response` ends with
+    :paramref:`status_segment` followed by the handle, as Part 2 defines it.
+
+    The client also accepts a location of the status of an invocation with
+    ``/$value`` appended, which Part 2 does not define, so we report it here.
+    """
+    location = http.find_header(response.headers, "Location")
+    if location is None:
+        return False
+
+    path = urllib.parse.urlsplit(location).path
+    index = path.rfind(status_segment)
+    if index < 0:
+        return False
+
+    segment = path[index + len(status_segment) :]
+    return len(segment) > 0 and "/" not in segment
+
+
 def verifies(instance: Optional[aas_types.Class]) -> bool:
     """Check that :paramref:`instance` passes :py:mod:`aas_core3_2.verification`."""
     if instance is None:

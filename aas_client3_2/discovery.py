@@ -30,7 +30,7 @@ from aas_client3_2 import query_results
 
 def _asset_links_path(aas_identifier: str) -> str:
     """Build the path of the asset links of the shell with the given identifier."""
-    return "/lookup/shells/" + http.encode_base64url(aas_identifier)
+    return "/lookup/shells/" + http.encode_id_segment(aas_identifier, "AAS identifier")
 
 
 def _specific_asset_id_at(
@@ -92,7 +92,7 @@ def _parse_get_all_asset_administration_shell_ids_by_asset_link(
 ) -> query_results.IdsResult:
     """Parse the response of ``GetAllAssetAdministrationShellIdsByAssetLink``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(response, _json.ids_result_from_jsonable)
+    return _json.parse_page(response, _json.ids_result_from_jsonable)
 
 
 def get_all_asset_administration_shell_ids_by_asset_link(
@@ -145,7 +145,7 @@ def _parse_search_all_asset_administration_shell_ids_by_asset_link(
 ) -> query_results.IdsResult:
     """Parse the response of ``SearchAllAssetAdministrationShellIdsByAssetLink``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(response, _json.ids_result_from_jsonable)
+    return _json.parse_page(response, _json.ids_result_from_jsonable)
 
 
 def search_all_asset_administration_shell_ids_by_asset_link(

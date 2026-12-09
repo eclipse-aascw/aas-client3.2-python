@@ -24,6 +24,7 @@ A rejection, such as ``403`` or ``404``, is recorded as the outcome of the route
 """
 
 import collections.abc
+import contextlib
 import dataclasses
 import enum
 import json
@@ -439,9 +440,13 @@ def _derived(
     if isinstance(
         instance, (aas_types.Submodel, aas_types.SubmodelElement)
     ) and not isinstance(instance, (aas_types.Operation, aas_types.Capability)):
-        result[View.VALUE] = json.dumps(
-            _floats(_value_only.serialize(instance)), sort_keys=True
-        )
+        # NOTE (mristin):
+        # The client refuses some valid values, such as an xs:decimal which
+        # a JSON number does not represent exactly, so we can not derive them.
+        with contextlib.suppress(ValueError):
+            result[View.VALUE] = json.dumps(
+                _floats(_value_only.serialize(instance)), sort_keys=True
+            )
 
     paths = _paths_below(instance, id_short_path)
     if id_short_path is not None:
