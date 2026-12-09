@@ -31,7 +31,7 @@ from aas_client3_2 import query_results
 
 def _shell_path(aas_identifier: str) -> str:
     """Build the path of the Asset Administration Shell with the given identifier."""
-    return "/shells/" + http.encode_base64url(aas_identifier)
+    return "/shells/" + http.encode_id_segment(aas_identifier, "AAS identifier")
 
 
 def _query_of_shells(
@@ -556,7 +556,7 @@ def _build_delete_submodel_reference(
             base_url,
             _shell_path(aas_identifier)
             + "/submodel-refs/"
-            + http.encode_base64url(submodel_identifier),
+            + http.encode_id_segment(submodel_identifier, "submodel identifier"),
         ),
     )
 
@@ -1036,7 +1036,7 @@ def _submodel_path(aas_identifier: str, submodel_identifier: str) -> str:
     return (
         _shell_path(aas_identifier)
         + "/submodels/"
-        + http.encode_base64url(submodel_identifier)
+        + http.encode_id_segment(submodel_identifier, "submodel identifier")
     )
 
 

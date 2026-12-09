@@ -98,7 +98,8 @@ Refresh a Token
 
 If you obtain the tokens yourself, a wrapping transport can ask for the current token on every request, and retry once with a fresh token if the server responds with 401.
 The bodies of the requests can be iterated anew, so the retry also works for the uploads of large files.
-The transport adds the token only to the requests to the origin of the server, so that it never reaches another host; the ready-made transport drops the token itself if it follows a redirect to another host:
+The transport adds the token only to the requests to the origin of the server, so that it never reaches another host; the ready-made transport drops the token itself if it follows a redirect to another host.
+The origins are compared as text, so write the port in the origin as the server's URLs do, either both with the default port (such as ``:443``) or both without it:
 
 .. code-block:: python
 
@@ -134,7 +135,8 @@ The transport adds the token only to the requests to the origin of the server, s
             provider: TokenProvider,
         ) -> None:
             self.inner = inner
-            self.origin = origin
+            # Such as the base URL; the path is ignored.
+            self.origin = origin_of(origin)
             self.provider = provider
 
         @contextlib.contextmanager

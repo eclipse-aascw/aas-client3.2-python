@@ -33,7 +33,7 @@ CONTENT_TYPE: Final[str] = "application/asset-administration-shell-package"
 
 def _package_path(package_id: str) -> str:
     """Build the path of the package with the given ID."""
-    return "/packages/" + http.encode_base64url(package_id)
+    return "/packages/" + http.encode_id_segment(package_id, "package ID")
 
 
 def _aas_ids_fields(aas_ids: Optional[Sequence[str]]) -> List[Tuple[str, str]]:
@@ -344,7 +344,7 @@ def _handle_segment(handle_id: str) -> str:
     the handles of the invocations, which the client takes from the location
     the server gives, this handle comes from the body as it is, so we encode it.
     """
-    return http.encode_base64url(handle_id)
+    return http.encode_id_segment(handle_id, "handle")
 
 
 def _build_get_aasx_async_status(base_url: str, handle_id: str) -> http.Request:

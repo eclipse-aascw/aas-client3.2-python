@@ -762,6 +762,7 @@ A response which can not be de-serialized raises an ``UnexpectedResponse`` which
 
 The client raises a ``ValueError`` before sending anything if an ID-short path or a handle is ``""``, ``"."`` or ``".."``.
 The servers resolve the dot segments of a path (RFC 3986), so such a path would address another resource; for example, deleting the element ``..`` would delete the whole submodel.
+Likewise, it refuses an empty identifier in a path, since its empty segment would address the collection instead of the item.
 
 The client is strict about the ``Content-Type`` of the responses which it parses.
 A JSON payload must come as ``application/json`` (the parameters, such as ``charset``, do not matter), and a JWS of ``$signed`` as ``text/plain``; otherwise, the client raises ``UnexpectedResponse``, even if the body could be parsed.
@@ -840,7 +841,7 @@ Hence the values of a single element and the values in the pages come out the sa
 The other direction is always determined: the ValueOnly serialization follows from a submodel or a submodel element itself.
 Hence the functions which patch the values take the instances of :py:mod:`aas_core3_2.types`, as all the other functions do, and the client serializes them.
 This spares the users writing the ValueOnly serialization by hand, which is easy to get wrong (*e.g.*, ``"5"`` instead of ``5`` for an ``xs:int``).
-The client raises a :py:class:`ValueError` before sending anything if an instance has no ValueOnly serialization (an operation or a capability), or if a value can not be represented in JSON (*e.g.*, an ``xs:double`` of ``INF``, an integer out of the safe range, or an ``xs:decimal`` with a fraction which a :py:class:`float` does not represent exactly, such as ``12345678901234567.89``, which would otherwise be rounded silently).
+The client raises a :py:class:`ValueError` before sending anything if an instance has no ValueOnly serialization (an operation or a capability), or if a value can not be represented in JSON (*e.g.*, an ``xs:double`` of ``INF``, an integer out of the safe range, or an ``xs:decimal`` whose JSON number would have another value, such as ``12345678901234567.89``, which would otherwise be rounded silently).
 
 The serialization lives in the internal module ``_value_only``, whose docstring lists the rules.
 We follow the prose, the `data type to value mapping`_ and the examples of Part 1, and the OpenAPI of Part 2, and `Eclipse BaSyx Go components`_ where they are silent.
@@ -1175,7 +1176,7 @@ The client supports this through three rules:
             self, inner: http.Transport, origin: str, provider: TokenProvider
         ) -> None:
             self.inner = inner
-            self.origin = origin  # such as "https://aas.example.com"
+            self.origin = _origin_of(origin)  # such as "https://aas.example.com"
             self.provider = provider
 
         @contextlib.contextmanager

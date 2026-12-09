@@ -28,7 +28,9 @@ from aas_client3_2 import query_results
 
 def _concept_description_path(cd_identifier: str) -> str:
     """Build the path of the concept description with the given identifier."""
-    return "/concept-descriptions/" + http.encode_base64url(cd_identifier)
+    return "/concept-descriptions/" + http.encode_id_segment(
+        cd_identifier, "concept description identifier"
+    )
 
 
 def _query_of_concept_descriptions(

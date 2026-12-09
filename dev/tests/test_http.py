@@ -74,6 +74,17 @@ class TestEncodePathSegment(unittest.TestCase):
                     http.encode_id_short_path(text)
 
 
+class TestEncodeIdSegment(unittest.TestCase):
+    def test_empty_identifier_is_refused(self) -> None:
+        # NOTE (mristin):
+        # An empty segment would address the collection instead of the item.
+        with self.assertRaises(ValueError):
+            http.encode_id_segment("", "submodel identifier")
+
+    def test_identifier(self) -> None:
+        self.assertEqual("YQ", http.encode_id_segment("a", "submodel identifier"))
+
+
 class TestEncodeDateTime(unittest.TestCase):
     def test_offset_with_minutes(self) -> None:
         offset = datetime.timezone(-datetime.timedelta(hours=5, minutes=30))

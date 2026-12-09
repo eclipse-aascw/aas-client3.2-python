@@ -97,6 +97,19 @@ class TestTokenRecipe(unittest.TestCase):
 
         self.assertEqual(["Bearer old", None], _authorizations(inner))
 
+    def test_origin_given_as_a_base_url(self) -> None:
+        inner = tests_common.FakeTransport([tests_common.no_content()])
+        transport = _bearer_transport_class()(
+            inner, "HTTP://localhost:5005/api/v3.2", _Tokens()
+        )
+
+        submodel_repository.delete_submodel_by_id(
+            http.Server(transport=transport, base_url=_ORIGIN),
+            "urn:example:submodel:1",
+        )
+
+        self.assertEqual(["Bearer old"], _authorizations(inner))
+
 
 if __name__ == "__main__":
     unittest.main()

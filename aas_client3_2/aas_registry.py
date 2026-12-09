@@ -32,7 +32,9 @@ from aas_client3_2 import query_results
 
 def _shell_descriptor_path(aas_identifier: str) -> str:
     """Build the path of the descriptor of the shell with the given identifier."""
-    return "/shell-descriptors/" + http.encode_base64url(aas_identifier)
+    return "/shell-descriptors/" + http.encode_id_segment(
+        aas_identifier, "AAS identifier"
+    )
 
 
 def _submodel_descriptor_path(aas_identifier: str, submodel_identifier: str) -> str:
@@ -40,7 +42,7 @@ def _submodel_descriptor_path(aas_identifier: str, submodel_identifier: str) -> 
     return (
         _shell_descriptor_path(aas_identifier)
         + "/submodel-descriptors/"
-        + http.encode_base64url(submodel_identifier)
+        + http.encode_id_segment(submodel_identifier, "submodel identifier")
     )
 
 

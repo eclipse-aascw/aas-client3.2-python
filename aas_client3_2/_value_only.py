@@ -128,6 +128,15 @@ _FRACTIONAL_TYPES: Final[FrozenSet[aas_types.DataTypeDefXSD]] = frozenset(
 _INTEGRAL_DECIMAL_RE: Final[re.Pattern[str]] = re.compile(r"^[+-]?[0-9]+$")
 
 
+def _represents_exactly(value: str, number: float) -> bool:
+    """Check that the JSON text of :paramref:`number` has the value of :paramref:`value`."""
+    try:
+        return decimal.Decimal(value) == decimal.Decimal(repr(number))
+    except decimal.InvalidOperation:
+        # An exponent beyond the range of :py:mod:`decimal` can not be compared.
+        return False
+
+
 def _primitive(value: str, value_type: aas_types.DataTypeDefXSD) -> aas_types.JsonValue:
     """
     Convert the :paramref:`value` of a property or a range bound to JSON.
@@ -168,7 +177,7 @@ def _primitive(value: str, value_type: aas_types.DataTypeDefXSD) -> aas_types.Js
         if (
             value_type == aas_types.DataTypeDefXSD.DECIMAL
             and math.isfinite(number)
-            and decimal.Decimal(value) != decimal.Decimal(repr(number))
+            and not _represents_exactly(value, number)
         ):
             raise ValueError(
                 f"Expected an xs:decimal which a JSON number represents exactly, "

@@ -30,7 +30,7 @@ from aas_client3_2 import query_results
 
 def _asset_links_path(aas_identifier: str) -> str:
     """Build the path of the asset links of the shell with the given identifier."""
-    return "/lookup/shells/" + http.encode_base64url(aas_identifier)
+    return "/lookup/shells/" + http.encode_id_segment(aas_identifier, "AAS identifier")
 
 
 def _specific_asset_id_at(

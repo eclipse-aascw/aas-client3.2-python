@@ -32,7 +32,9 @@ from aas_client3_2 import query_results
 
 def _submodel_descriptor_path(submodel_identifier: str) -> str:
     """Build the path of the descriptor of the submodel with the given identifier."""
-    return "/submodel-descriptors/" + http.encode_base64url(submodel_identifier)
+    return "/submodel-descriptors/" + http.encode_id_segment(
+        submodel_identifier, "submodel identifier"
+    )
 
 
 def _build_get_all_submodel_descriptors(

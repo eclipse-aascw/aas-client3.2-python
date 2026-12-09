@@ -11,7 +11,7 @@ import io
 import json
 import unittest
 import unittest.mock
-from typing import Final, List
+from typing import Callable, Final, List
 
 import aas_core3_2.jsonization as aas_jsonization
 import aas_core3_2.types as aas_types
@@ -414,6 +414,26 @@ class TestMultipartFields(unittest.TestCase):
             )
         )
         self.assertLess(content.index(b"urn:2"), content.index(b'name="file"'))
+
+
+class TestEmptyIdentifiers(unittest.TestCase):
+    def test_refused_before_sending(self) -> None:
+        # NOTE (mristin):
+        # An empty segment would address the collection instead of the item.
+        transport = tests_common.FakeTransport([])
+        server = http.Server(transport=transport, base_url=tests_common.BASE_URL)
+
+        calls: List[Callable[[], object]] = [
+            lambda: aasx_file_server.get_aasx_async_status(server, ""),
+            lambda: aasx_file_server.get_aasx_async_result(server, ""),
+            lambda: aasx_file_server.delete_aasx_by_package_id(server, ""),
+            lambda: discovery.get_all_asset_links_by_id(server, ""),
+        ]
+        for call in calls:
+            with self.assertRaises(ValueError):
+                call()
+
+        self.assertEqual([], transport.requests)
 
 
 if __name__ == "__main__":

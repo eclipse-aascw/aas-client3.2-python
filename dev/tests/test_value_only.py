@@ -78,7 +78,12 @@ class TestProperty(unittest.TestCase):
         # NOTE (mristin):
         # A float would round these, so they are refused, as the integers beyond
         # the safe range are.
-        for value in ["12345678901234567.89", "0.30000000000000001"]:
+        # The last is beyond the range of decimal, and a float rounds it to 0.0.
+        for value in [
+            "12345678901234567.89",
+            "0.30000000000000001",
+            "1e-99999999999999999999",
+        ]:
             with self.subTest(value=value), self.assertRaises(ValueError):
                 _value_only.serialize(
                     _property(value, aas_types.DataTypeDefXSD.DECIMAL)

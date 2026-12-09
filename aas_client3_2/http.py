@@ -301,6 +301,27 @@ def encode_base64url(text: str) -> str:
     return base64.urlsafe_b64encode(text.encode("utf-8")).decode("ascii").rstrip("=")
 
 
+def encode_id_segment(identifier: str, what: str) -> str:
+    """
+    Encode :paramref:`identifier` in base64url as a single segment of the path.
+
+    The empty identifier is refused, since its segment would be empty, and would
+    address the collection instead of the item.
+
+    :param identifier: identifier, such as of a submodel
+    :param what: what the identifier is, for the error message
+    :returns: encoded path segment
+    :raises: :py:class:`ValueError` if :paramref:`identifier` is empty
+
+    >>> encode_id_segment("urn:example:submodel:1", "submodel identifier")
+    'dXJuOmV4YW1wbGU6c3VibW9kZWw6MQ'
+    """
+    if identifier == "":
+        raise ValueError(f"Expected a non-empty {what}")
+
+    return encode_base64url(identifier)
+
+
 def decode_base64url(text: str) -> str:
     """
     Decode the UTF-8 text from :paramref:`text` in base64url, with or without padding.
