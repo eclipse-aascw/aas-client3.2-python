@@ -20,7 +20,6 @@ import aas_core3_2.types as aas_types
 
 import live_tests.common as live_tests_common
 from aas_client3_2 import errors
-from aas_client3_2 import pagination
 from aas_testing_client3_2 import _checks
 from aas_testing_client3_2 import aas_repository
 from aas_testing_client3_2 import submodel_repository
@@ -233,7 +232,7 @@ class TestAasRepository(unittest.TestCase):
         def listed() -> List[str]:
             return [
                 reference.keys[0].value
-                for reference in pagination.iterate(
+                for reference in live_tests_common.iterate(
                     lambda cursor: aas_repository.get_all_submodel_references(
                         self.server, aas_identifier, limit=1, cursor=cursor
                     )
@@ -262,7 +261,7 @@ class TestAasRepository(unittest.TestCase):
 
         got = [
             shell.id
-            for shell in pagination.iterate(
+            for shell in live_tests_common.iterate(
                 lambda cursor: aas_repository.get_all_asset_administration_shells(
                     self.server, id_short=id_short, limit=1, cursor=cursor
                 )
@@ -272,7 +271,7 @@ class TestAasRepository(unittest.TestCase):
 
         references = [
             reference.keys[0].value
-            for reference in pagination.iterate(
+            for reference in live_tests_common.iterate(
                 lambda cursor: aas_repository.get_all_asset_administration_shells_reference(
                     self.server, id_short=id_short, limit=2, cursor=cursor
                 )
@@ -645,7 +644,7 @@ class TestRecentChanges(unittest.TestCase):
 
         got = [
             change.id
-            for change in pagination.iterate(
+            for change in live_tests_common.iterate(
                 lambda cursor: (
                     aas_repository.get_all_asset_administration_shells_recent_changes(
                         self.server, id_short=self.id_short, limit=1, cursor=cursor
@@ -715,7 +714,7 @@ class TestQuery(unittest.TestCase):
         query = aas_types.Query(condition=self.condition)
         got = sorted(
             shell.id
-            for shell in pagination.iterate(
+            for shell in live_tests_common.iterate(
                 lambda cursor: aas_repository.query_asset_administration_shells(
                     self.server, query, limit=1, cursor=cursor
                 )
@@ -727,7 +726,7 @@ class TestQuery(unittest.TestCase):
             select=aas_types.QuerySelect.ID, condition=self.condition
         )
         got_ids = sorted(
-            pagination.iterate(
+            live_tests_common.iterate(
                 lambda cursor: aas_repository.query_asset_administration_shell_ids(
                     self.server, ids_query, limit=1, cursor=cursor
                 )

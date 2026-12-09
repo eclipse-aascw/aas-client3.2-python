@@ -16,7 +16,6 @@ import aas_core3_2.types as aas_types
 import live_tests.common as live_tests_common
 from aas_client3_2 import errors
 from aas_client3_2 import http
-from aas_client3_2 import pagination
 from aas_testing_client3_2 import aas_registry
 from aas_testing_client3_2 import _checks
 from aas_testing_client3_2 import async_bulk
@@ -195,6 +194,10 @@ class TestShellDescriptors(_Case):
                 self.server, aas_identifier
             )
 
+    # NOTE (mristin):
+    # The AASX Server lists no shell descriptors, but gives a new cursor on every
+    # empty page, so following the cursors would never end.
+    @live_tests_common.expected_failure_on(live_tests_common.AASX_SERVER_3_1)
     def test_pagination_with_asset_type(self) -> None:
         # NOTE (mristin):
         # The listing has no filter by the ID-short, so we give the descriptors
@@ -208,7 +211,7 @@ class TestShellDescriptors(_Case):
 
         got = [
             descriptor.id
-            for descriptor in pagination.iterate(
+            for descriptor in live_tests_common.iterate(
                 lambda cursor: aas_registry.get_all_asset_administration_shell_descriptors(
                     self.server, asset_type=asset_type, limit=1, cursor=cursor
                 )
@@ -361,7 +364,7 @@ class TestSuperpath(_Case):
 
         got = [
             descriptor.id
-            for descriptor in pagination.iterate(
+            for descriptor in live_tests_common.iterate(
                 lambda cursor: aas_registry.get_all_submodel_descriptors_through_superpath(
                     self.server, self.aas_identifier, limit=1, cursor=cursor
                 )
@@ -442,7 +445,7 @@ class TestQuery(_Case):
         query = aas_types.Query(condition=self.condition)
         got = sorted(
             descriptor.id
-            for descriptor in pagination.iterate(
+            for descriptor in live_tests_common.iterate(
                 lambda cursor: aas_registry.query_asset_administration_shell_descriptors(
                     self.server, query, limit=1, cursor=cursor
                 )

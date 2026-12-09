@@ -18,7 +18,6 @@ import aas_core3_2.types as aas_types
 
 import live_tests.common as live_tests_common
 from aas_client3_2 import errors
-from aas_client3_2 import pagination
 from aas_testing_client3_2 import concept_description_repository
 
 
@@ -204,7 +203,7 @@ class TestConceptDescriptionRepository(_Case):
 
         got = [
             concept_description.id
-            for concept_description in pagination.iterate(
+            for concept_description in live_tests_common.iterate(
                 lambda cursor: concept_description_repository.get_all_concept_descriptions(
                     self.server, id_short=id_short, limit=1, cursor=cursor
                 )
@@ -365,7 +364,7 @@ class TestRecentChanges(_Case):
     ) -> List[str]:
         return sorted(
             change.id
-            for change in pagination.iterate(
+            for change in live_tests_common.iterate(
                 lambda cursor: (
                     concept_description_repository.get_all_concept_descriptions_recent_changes(
                         self.server,
@@ -400,7 +399,7 @@ class TestRecentChanges(_Case):
 
         got = sorted(
             change.id
-            for change in pagination.iterate(
+            for change in live_tests_common.iterate(
                 lambda cursor: (
                     concept_description_repository.get_all_concept_descriptions_recent_changes(
                         self.server,
@@ -465,7 +464,7 @@ class TestQuery(_Case):
         query = aas_types.Query(condition=self.condition)
         got = sorted(
             concept_description.id
-            for concept_description in pagination.iterate(
+            for concept_description in live_tests_common.iterate(
                 lambda cursor: concept_description_repository.query_concept_descriptions(
                     self.server, query, limit=1, cursor=cursor
                 )
@@ -477,7 +476,7 @@ class TestQuery(_Case):
             select=aas_types.QuerySelect.ID, condition=self.condition
         )
         got_ids = sorted(
-            pagination.iterate(
+            live_tests_common.iterate(
                 lambda cursor: concept_description_repository.query_concept_description_ids(
                     self.server, ids_query, limit=1, cursor=cursor
                 )

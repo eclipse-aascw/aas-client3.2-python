@@ -13,7 +13,6 @@ import aas_core3_2.types as aas_types
 
 import live_tests.common as live_tests_common
 from aas_client3_2 import errors
-from aas_client3_2 import pagination
 from aas_testing_client3_2 import description
 from aas_testing_client3_2 import discovery
 
@@ -145,7 +144,7 @@ class TestDiscovery(unittest.TestCase):
         aas_identifiers = sorted(self._link(serial_number) for _ in range(3))
 
         got = sorted(
-            pagination.iterate(
+            live_tests_common.iterate(
                 lambda cursor: discovery.get_all_asset_administration_shell_ids_by_asset_link(
                     self.server, asset_ids=[serial_number], limit=1, cursor=cursor
                 )
@@ -154,7 +153,7 @@ class TestDiscovery(unittest.TestCase):
         self.assertEqual(aas_identifiers, got)
 
         got = sorted(
-            pagination.iterate(
+            live_tests_common.iterate(
                 lambda cursor: discovery.search_all_asset_administration_shell_ids_by_asset_link(
                     self.server,
                     [

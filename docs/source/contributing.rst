@@ -197,6 +197,7 @@ If an example can not run against the servers of the live tests, put the comment
 Every page cleans up what it creates, so that the examples can run again.
 
 The known bugs of the servers are marked as expected failures, so a run passes with them; a fix of a server shows up as an unexpected success.
+The live tests follow the cursors with ``live_tests.common.iterate``, which fails the test after 100 empty pages in a row instead of following a server which gives a new cursor on every empty page forever.
 
 The live tests are agnostic of the server: they read the base URLs from the environment variables ``AAS_CLIENT3_2_LIVE_*`` (see ``dev/live_tests/common.py``), and skip the tests of a service whose variable is not set.
 To run them against other servers, set the variables, and run from the repository root:

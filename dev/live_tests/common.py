@@ -12,13 +12,14 @@ import xml.sax.saxutils
 import zipfile
 import unittest
 import uuid
-from typing import Callable, Final, Mapping, Optional, Tuple, TypeVar
+from typing import Callable, Final, Iterator, Mapping, Optional, Tuple, TypeVar
 
 import aas_core3_2.types as aas_types
 import requests
 
 from aas_client3_2 import errors
 from aas_client3_2 import http
+from aas_client3_2 import pagination
 from aas_client3_2 import requests_transport
 from aas_testing_client3_2.sequential import async_bulk
 
@@ -110,6 +111,38 @@ def expected_failure_on(*targets: str) -> Callable[[CallableT], CallableT]:
         return test
 
     return decorator
+
+
+#: Number of empty pages in a row after which :py:func:`iterate` gives up
+MAX_EMPTY_PAGES_IN_A_ROW: Final[int] = 100
+
+ItemT = TypeVar("ItemT")
+
+
+def iterate(
+    fetch: Callable[[Optional[str]], pagination.Page[ItemT]],
+) -> Iterator[ItemT]:
+    """
+    Iterate over the items of all the pages as :py:func:`pagination.iterate` does,
+    but fail after :py:data:`MAX_EMPTY_PAGES_IN_A_ROW` empty pages in a row.
+
+    The client follows the cursors also through empty pages, since a server which
+    filters the items after paging them gives empty pages legitimately. A server
+    which gives a new cursor on every empty page would keep the live tests running
+    forever, though, as the AASX Server does for the shell descriptors.
+
+    :raises: :py:class:`AssertionError` after too many empty pages in a row
+    """
+    empty_in_a_row = 0
+    for page in pagination.iterate_pages(fetch):
+        items = list(page.over_result_or_empty())
+        empty_in_a_row = 0 if len(items) > 0 else empty_in_a_row + 1
+        if empty_in_a_row >= MAX_EMPTY_PAGES_IN_A_ROW:
+            raise AssertionError(
+                f"The server gave {empty_in_a_row} empty pages in a row, each with "
+                f"a new cursor, the last one {page.paging_metadata.cursor!r}"
+            )
+        yield from items
 
 
 def since_version(
