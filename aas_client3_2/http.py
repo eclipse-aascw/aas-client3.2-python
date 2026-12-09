@@ -136,7 +136,10 @@ class Download:
     #: Size of the content in bytes as announced by the server, if any
     content_length: Optional[int]
 
-    #: Name of the file from the header ``Content-Disposition``, if any
+    #: Name of the file from the header ``Content-Disposition``, else from
+    #: ``X-FileName``, which Part 2 gives for the AASX packages, if any. It is given
+    #: by the server, so it may contain a path such as ``../x``: do not use it as
+    #: a local path without cleaning it.
     file_name: Optional[str]
 
     def __init__(
@@ -332,7 +335,33 @@ def encode_id_short_path(id_short_path: str) -> str:
     >>> encode_id_short_path("sme1.sme2[0].p1")
     'sme1.sme2%5B0%5D.p1'
     """
-    return urllib.parse.quote(id_short_path, safe="")
+    return encode_path_segment(id_short_path, "ID-short path")
+
+
+def encode_path_segment(text: str, what: str) -> str:
+    """
+    Percent-encode :paramref:`text`, a parameter of the path, as a single segment.
+
+    The text ``""``, ``"."`` or ``".."`` is refused, since it would address another
+    resource: an empty segment the collection, and ``"."`` and ``".."`` are dot
+    segments (RFC 3986), which the servers resolve, so that, for example, deleting
+    the element ``..`` would delete the whole submodel. The other parameters of the
+    paths are encoded in base64url, which never gives ``"."`` or ``".."``.
+
+    :param text: parameter of the path, such as an ID-short path or a handle
+    :param what: what the text is, for the error message
+    :returns: encoded path segment
+    :raises: :py:class:`ValueError` if :paramref:`text` is ``""``, ``"."`` or ``".."``
+
+    >>> encode_path_segment("a/b", "handle")
+    'a%2Fb'
+    """
+    if text in ("", ".", ".."):
+        raise ValueError(
+            f"Expected the {what} to be a single path segment, but got: {text!r}"
+        )
+
+    return urllib.parse.quote(text, safe="")
 
 
 def encode_date_time(value: datetime.datetime) -> str:
@@ -344,6 +373,9 @@ def encode_date_time(value: datetime.datetime) -> str:
     :raises: :py:class:`ValueError` if :paramref:`value` has no time zone, since
         the server would interpret it in a time zone of its own
 
+    An offset with seconds, such as the local mean time which the time zones give
+    before about 1900, has no form in RFC 3339, so such a time is encoded in UTC.
+
     >>> encode_date_time(
     ...     datetime.datetime(2026, 10, 29, 12, 30, tzinfo=datetime.timezone.utc)
     ... )
@@ -351,6 +383,11 @@ def encode_date_time(value: datetime.datetime) -> str:
     """
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError(f"Expected a date and time with a time zone, but got: {value}")
+
+    offset = value.utcoffset()
+    assert offset is not None
+    if offset.seconds % 60 != 0 or offset.microseconds != 0:
+        value = value.astimezone(datetime.timezone.utc)
 
     return value.isoformat()
 

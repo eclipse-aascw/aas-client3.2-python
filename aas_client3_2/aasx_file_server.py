@@ -77,7 +77,7 @@ def _parse_get_all_aasx_package_ids(
 ) -> aas_types.GetPackageDescriptionsResult:
     """Parse the response of ``GetAllAASXPackageIds``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(
+    return _json.parse_page(
         response, aas_jsonization.get_package_descriptions_result_from_jsonable
     )
 

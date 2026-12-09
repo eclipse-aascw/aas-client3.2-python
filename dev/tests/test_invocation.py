@@ -58,11 +58,25 @@ class TestHandle(unittest.TestCase):
     def test_base64url_handle_is_not_encoded_again(self) -> None:
         self.assertEqual("aDE", _invocation.encode_handle_id("aDE"))
 
+    def test_from_value_only_location(self) -> None:
+        self.assertEqual(
+            "h-1",
+            _invocation.handle_from_location(
+                "/submodel-elements/op/operation-status/h-1/$value"
+            ),
+        )
+
+    def test_handle_which_is_no_segment(self) -> None:
+        for handle_id in ["", ".", ".."]:
+            with self.subTest(handle_id=handle_id), self.assertRaises(ValueError):
+                _invocation.encode_handle_id(handle_id)
+
     def test_location_without_a_handle(self) -> None:
         for location in [
             "/submodel-elements/op",
             "/submodel-elements/op/operation-status/",
             "/submodel-elements/op/operation-status/h/more",
+            "/submodel-elements/op/operation-status/$value",
         ]:
             with self.subTest(location=location), self.assertRaises(ValueError):
                 _invocation.handle_from_location(location)

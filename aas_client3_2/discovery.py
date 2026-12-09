@@ -92,7 +92,7 @@ def _parse_get_all_asset_administration_shell_ids_by_asset_link(
 ) -> query_results.IdsResult:
     """Parse the response of ``GetAllAssetAdministrationShellIdsByAssetLink``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(response, _json.ids_result_from_jsonable)
+    return _json.parse_page(response, _json.ids_result_from_jsonable)
 
 
 def get_all_asset_administration_shell_ids_by_asset_link(
@@ -145,7 +145,7 @@ def _parse_search_all_asset_administration_shell_ids_by_asset_link(
 ) -> query_results.IdsResult:
     """Parse the response of ``SearchAllAssetAdministrationShellIdsByAssetLink``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(response, _json.ids_result_from_jsonable)
+    return _json.parse_page(response, _json.ids_result_from_jsonable)
 
 
 def search_all_asset_administration_shell_ids_by_asset_link(

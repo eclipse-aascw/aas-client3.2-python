@@ -346,7 +346,7 @@ The OpenAPI of Part 2 sends the content in a single part ``file`` of ``multipart
 Hence ``file_name`` is optional, and sent in UTF-8 as it is (RFC 7578); the client refuses the file names and content types with double quotes, backslashes or control characters, since they would break the envelope.
 The content type of the part is ``application/octet-stream`` as in the OpenAPI, unless the users give ``content_type``; `Eclipse BaSyx Go components`_ take it as the new content type of the file element.
 
-The ``Download`` (:py:class:`aas_client3_2.http.Download`) gives the content type and the length as the server announces them, and the file name from ``Content-Disposition`` (both ``filename`` and ``filename*``).
+The ``Download`` (:py:class:`aas_client3_2.http.Download`) gives the content type and the length as the server announces them, and the file name from ``Content-Disposition`` (both ``filename`` and ``filename*``), else from ``X-FileName``, which Part 2 gives for the AASX packages.
 If a file element refers to an external resource, the servers may redirect to it; whether a redirect is followed is a matter of the transport (`requests`_ follows it, and drops the ``Authorization`` header if the host changes).
 
 **Errors.**
@@ -749,6 +749,9 @@ Hence, a token refreshed or revoked between two pages takes effect on the next p
 The helper stops at the first page without a cursor, and also at an empty cursor, which the specification forbids (Constraint AASa-001), since passing it back would most probably restart the listing.
 If the server gives a cursor which it has already given before, the helper raises ``RepeatedCursor`` instead of looping forever.
 
+Part 2 allows the servers to add properties of their own to the pages, such as ``totalCount`` in the paging metadata, but aas-core3.2 refuses every property which it does not know.
+Hence the client drops all the properties of a page but ``paging_metadata`` and ``result``, and all the properties of the paging metadata but ``cursor``, before the de-serialization, for every paged result.
+
 Errors
 ------
 
@@ -756,6 +759,9 @@ A response with an unexpected status code raises an ``HttpError`` (or one of its
 The exception carries the raw ``Response`` and, if the body could be parsed, the ``aas_core3_2.types.Result`` with the server's messages.
 
 A response which can not be de-serialized raises an ``UnexpectedResponse`` which carries the raw ``Response`` and the de-serialization error.
+
+The client raises a ``ValueError`` before sending anything if an ID-short path or a handle is ``""``, ``"."`` or ``".."``.
+The servers resolve the dot segments of a path (RFC 3986), so such a path would address another resource; for example, deleting the element ``..`` would delete the whole submodel.
 
 The client is strict about the ``Content-Type`` of the responses which it parses.
 A JSON payload must come as ``application/json`` (the parameters, such as ``charset``, do not matter), and a JWS of ``$signed`` as ``text/plain``; otherwise, the client raises ``UnexpectedResponse``, even if the body could be parsed.
@@ -834,7 +840,7 @@ Hence the values of a single element and the values in the pages come out the sa
 The other direction is always determined: the ValueOnly serialization follows from a submodel or a submodel element itself.
 Hence the functions which patch the values take the instances of :py:mod:`aas_core3_2.types`, as all the other functions do, and the client serializes them.
 This spares the users writing the ValueOnly serialization by hand, which is easy to get wrong (*e.g.*, ``"5"`` instead of ``5`` for an ``xs:int``).
-The client raises a :py:class:`ValueError` before sending anything if an instance has no ValueOnly serialization (an operation or a capability), or if a value can not be represented in JSON (*e.g.*, an ``xs:double`` of ``INF``, or an integer out of the safe range).
+The client raises a :py:class:`ValueError` before sending anything if an instance has no ValueOnly serialization (an operation or a capability), or if a value can not be represented in JSON (*e.g.*, an ``xs:double`` of ``INF``, an integer out of the safe range, or an ``xs:decimal`` with a fraction which a :py:class:`float` does not represent exactly, such as ``12345678901234567.89``, which would otherwise be rounded silently).
 
 The serialization lives in the internal module ``_value_only``, whose docstring lists the rules.
 We follow the prose, the `data type to value mapping`_ and the examples of Part 1, and the OpenAPI of Part 2, and `Eclipse BaSyx Go components`_ where they are silent.
@@ -843,10 +849,13 @@ The integral numbers are written without a fraction (``5``, not ``5.0``), so tha
 
 The testing client uses the same serialization in the live tests: the values which a server gives must equal the serialization of the submodel which the tests stored.
 
-**The pages are arrays.**
-Since V3.0.4, the OpenAPI types the results of ``GetAllSubmodels-ValueOnly`` and ``GetAllSubmodelElements-ValueOnly`` as a single JSON object instead of an array.
-A single object can not hold a page of several submodels, since the ValueOnly serialization carries no identifier of the submodel.
-aas-core3.2 follows the prose of Part 2 and `Eclipse BaSyx Go components`_ instead, and so does the client: both pages are arrays, and each item of the page of the submodel elements is a JSON object with a single key, the ID-short of the element.
+**The pages.**
+Since V3.0.4, the OpenAPI types the result of ``GetAllSubmodels-ValueOnly`` as a single submodel value, a JSON object, which can not hold a page of several submodels, since the ValueOnly serialization carries no identifier of the submodel.
+aas-core3.2 follows the prose of Part 2 and `Eclipse BaSyx Go components`_ instead, and so does the client: the page is an array of submodel values.
+
+The result of ``GetAllSubmodelElements-ValueOnly`` is a different case: the OpenAPI types it as a single JSON object keyed by the ID-shorts of the elements, which does hold several elements.
+aas-core3.2 and `Eclipse BaSyx Go components`_ give it as an array of JSON objects with a single key, the ID-short of the element, which keeps the order of the elements in the submodel.
+The client accepts both forms and gives the array: it turns an object into the array in the order of its keys in the body of the response, although JSON gives the keys of an object no meaning of order.
 
 .. _Value-Only Serialization of Part 1: https://industrialdigitaltwin.io/aas-specifications/IDTA-01001/v3.2/mappings/mappings.html#_overview_of_value_only_serialization_attributes
 
@@ -885,6 +894,7 @@ An error status means that the invocation itself failed, for example, 405 if the
 **The handle comes from the location.**
 The server accepts an asynchronous invocation with 202, and gives the status endpoint ``.../operation-status/{handleId}`` in the header ``Location``; there is no body.
 ``invoke_operation_async`` takes the handle from the last segment of that path, and returns it as an :py:class:`aas_core3_2.types.OperationHandle`.
+For a ValueOnly invocation, Part 2 adds ``/$value`` to the endpoints, so the location may end in ``.../operation-status/{handleId}/$value``; the handle is the segment before it, and the users get the result with ``get_operation_async_result_value_only``.
 The OpenAPI describes ``handleId`` in the path as "UTF8-BASE64-URL-encoded", but the client never makes up a handle: it only sends back the one from the ``Location``, which is already in the form the server expects in the path.
 Hence the client does not encode the handle in base64url again, but only URL-encodes it as a path segment.
 This works both with the servers which encode their handles in base64url, and with those which use them as they are (`Eclipse BaSyx Go components`_ give handles such as ``SMREPO-ASYNC-0WWh...``, which are not base64url-encoded).
@@ -912,6 +922,7 @@ The operations ``$history`` give the version of an AAS or a submodel which was v
 The version is the state as stored by the server, not the attribute ``version`` of the administrative information, and which changes make a new version is up to the server (see `GetSubmodelVersionByIdAndDate in Part 2`_).
 The parameter ``date`` is optional: without it, the server gives the latest version.
 As for the other points in time, the client refuses a ``date`` without a time zone, since the server would interpret it in a time zone of its own, and sends the fractions of a second, since a version may last less than a second.
+An offset with seconds, such as the local mean time which the time zones give before about 1900 (``+00:53:28`` for Berlin), has no form in RFC 3339, so such a time is sent in UTC; :py:meth:`datetime.datetime.isoformat` would write the seconds.
 
 **Signatures.**
 The operations ``$signed`` give an AAS, a submodel or a concept description as a JSON Web Signature (JWS, RFC 7515) in the compact serialization, as plain text (see `Signatures in Part 2`_).
@@ -993,7 +1004,7 @@ The prose of Part 2 gives both results as "descriptors or identifiers", and ``$s
 Both pages follow the protocol of ``pagination.Page``, so the cursors are followed the same way as for the other listings.
 
 The paging metadata of a query result may state the ``resultType`` (such as ``Submodel`` or ``Identifier``), which the paging metadata of aas-core3.2 does not know.
-The client checks that it matches the kind of the result which was asked for, and removes it before the de-serialization.
+The client checks that it matches the kind of the result which was asked for, and removes it before the de-serialization, together with the other properties of the server (see `Pagination`_).
 The OpenAPI requires the paging metadata in all the query results except ``QueryResultAssetAdministrationShell``; the client accepts a missing paging metadata there as a page without a cursor, and refuses it elsewhere.
 
 The testing client checks the results as for the other listings: the objects or the identifiers verify, and the page does not exceed the limit.
@@ -1160,12 +1171,21 @@ The client supports this through three rules:
 .. code-block:: python
 
     class BearerTransport:
-        def __init__(self, inner: http.Transport, provider: TokenProvider) -> None:
+        def __init__(
+            self, inner: http.Transport, origin: str, provider: TokenProvider
+        ) -> None:
             self.inner = inner
+            self.origin = origin  # such as "https://aas.example.com"
             self.provider = provider
 
         @contextlib.contextmanager
         def send(self, request: http.Request) -> Iterator[http.StreamedResponse]:
+            if _origin_of(request.url) != self.origin:
+                # NOTE: Never send the token to another host.
+                with self.inner.send(request) as response:
+                    yield response
+                return
+
             with self.inner.send(
                 _with_token(request, self.provider.token())
             ) as response:
@@ -1179,6 +1199,9 @@ The client supports this through three rules:
                 _with_token(request, self.provider.token())
             ) as response:
                 yield response
+
+The recipe adds the token only for the origin of the server, and retries every request after a 401, also one without a body, such as a GET.
+A redirect which the inner transport follows to another host must not carry the token either: `requests`_ drops the header ``Authorization`` when the host changes, as other HTTP libraries do, while a transport which adds the token itself on every request it sends would not.
 
 A retry only happens if the transport actually reports the 401.
 A server often rejects an invalid token before it reads the body of the request, and closes the connection, while the client is still sending a large upload.

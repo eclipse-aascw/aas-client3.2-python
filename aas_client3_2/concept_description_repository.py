@@ -98,7 +98,7 @@ def _parse_get_all_concept_descriptions(
 ) -> aas_types.GetConceptDescriptionsResult:
     """Parse the response of ``GetAllConceptDescriptions``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(
+    return _json.parse_page(
         response, aas_jsonization.get_concept_descriptions_result_from_jsonable
     )
 
@@ -358,7 +358,7 @@ def _parse_get_all_concept_descriptions_recent_changes(
 ) -> aas_types.GetAllConceptDescriptionsRecentChangesResult:
     """Parse the response of ``GetAllConceptDescriptionsRecentChanges``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(
+    return _json.parse_page(
         response,
         aas_jsonization.get_all_concept_descriptions_recent_changes_result_from_jsonable,
     )

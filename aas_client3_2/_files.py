@@ -340,8 +340,12 @@ def download(
             content_length=_content_length_from(
                 http.find_header(streamed.headers, "Content-Length")
             ),
-            file_name=file_name_from(
-                http.find_header(streamed.headers, "Content-Disposition")
+            file_name=(
+                file_name_from(
+                    http.find_header(streamed.headers, "Content-Disposition")
+                )
+                or http.find_header(streamed.headers, "X-FileName")
+                or None
             ),
             chunks=streamed.chunks,
         )

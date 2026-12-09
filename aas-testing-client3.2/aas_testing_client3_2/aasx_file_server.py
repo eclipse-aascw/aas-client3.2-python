@@ -262,7 +262,7 @@ def post_async_aasx_package(
     ).value
 
 
-@icontract.require(lambda handle_id: len(handle_id) > 0)
+@icontract.require(lambda handle_id: handle_id not in ("", ".", ".."))
 @icontract.ensure(lambda result: _checks.verifies(result))
 @_checks.checked_errors
 def get_aasx_async_status(
@@ -295,7 +295,7 @@ def _get_aasx_async_result(
     )
 
 
-@icontract.require(lambda handle_id: len(handle_id) > 0)
+@icontract.require(lambda handle_id: handle_id not in ("", ".", ".."))
 @_checks.checked_errors
 def get_aasx_async_result(
     server: http.Server, handle_id: str

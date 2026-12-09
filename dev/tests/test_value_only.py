@@ -74,6 +74,38 @@ class TestProperty(unittest.TestCase):
             ),
         )
 
+    def test_inexact_decimal(self) -> None:
+        # NOTE (mristin):
+        # A float would round these, so they are refused, as the integers beyond
+        # the safe range are.
+        for value in ["12345678901234567.89", "0.30000000000000001"]:
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                _value_only.serialize(
+                    _property(value, aas_types.DataTypeDefXSD.DECIMAL)
+                )
+
+        for value, expected in [
+            ("0.1", 0.1),
+            ("-1.250", -1.25),
+            ("123456.789", 123456.789),
+        ]:
+            with self.subTest(value=value):
+                self.assertEqual(
+                    expected,
+                    _value_only.serialize(
+                        _property(value, aas_types.DataTypeDefXSD.DECIMAL)
+                    ),
+                )
+
+        # NOTE (mristin):
+        # xs:double and xs:float are binary, so rounding them is expected.
+        self.assertEqual(
+            0.3,
+            _value_only.serialize(
+                _property("0.30000000000000001", aas_types.DataTypeDefXSD.DOUBLE)
+            ),
+        )
+
     def test_infinity(self) -> None:
         with self.assertRaises(ValueError):
             _value_only.serialize(_property("INF", aas_types.DataTypeDefXSD.DOUBLE))

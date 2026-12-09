@@ -77,6 +77,8 @@ Eclipse BaSyx Go components:
 """
 
 import base64
+import decimal
+import math
 import re
 from typing import Dict, Final, FrozenSet, Optional, Sequence, Union
 
@@ -157,7 +159,23 @@ def _primitive(value: str, value_type: aas_types.DataTypeDefXSD) -> aas_types.Js
         # NOTE (mristin):
         # An ``INF`` or a ``NaN`` passes here, and is rejected by aas-core3.2 in
         # :py:func:`serialize`, as JSON can not represent it.
-        return float(value)
+        number = float(value)
+
+        # NOTE (mristin):
+        # An xs:decimal has an arbitrary precision. We refuse it if the number
+        # written to JSON would have another value, as we refuse the integers
+        # beyond the safe range, instead of rounding it silently.
+        if (
+            value_type == aas_types.DataTypeDefXSD.DECIMAL
+            and math.isfinite(number)
+            and decimal.Decimal(value) != decimal.Decimal(repr(number))
+        ):
+            raise ValueError(
+                f"Expected an xs:decimal which a JSON number represents exactly, "
+                f"but got: {value!r}"
+            )
+
+        return number
 
     return value
 

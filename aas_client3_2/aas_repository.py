@@ -89,7 +89,7 @@ def _parse_get_all_asset_administration_shells(
 ) -> aas_types.GetAssetAdministrationShellsResult:
     """Parse the response of ``GetAllAssetAdministrationShells``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(
+    return _json.parse_page(
         response, aas_jsonization.get_asset_administration_shells_result_from_jsonable
     )
 
@@ -195,7 +195,9 @@ def _parse_get_all_asset_administration_shells_reference(
 ) -> aas_types.GetReferencesResult:
     """Parse the response of ``GetAllAssetAdministrationShells-Reference``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(response, aas_jsonization.get_references_result_from_jsonable)
+    return _json.parse_page(
+        response, aas_jsonization.get_references_result_from_jsonable
+    )
 
 
 def get_all_asset_administration_shells_reference(
@@ -476,7 +478,9 @@ def _parse_get_all_submodel_references(
 ) -> aas_types.GetReferencesResult:
     """Parse the response of ``GetAllSubmodelReferences_AasRepository``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(response, aas_jsonization.get_references_result_from_jsonable)
+    return _json.parse_page(
+        response, aas_jsonization.get_references_result_from_jsonable
+    )
 
 
 def get_all_submodel_references(
@@ -843,7 +847,7 @@ def _parse_get_all_asset_administration_shells_recent_changes(
 ) -> aas_types.GetAllAssetAdministrationShellsRecentChangesResult:
     """Parse the response of ``GetAllAssetAdministrationShellsRecentChanges``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(
+    return _json.parse_page(
         response,
         aas_jsonization.get_all_asset_administration_shells_recent_changes_result_from_jsonable,
     )

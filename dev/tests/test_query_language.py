@@ -719,6 +719,23 @@ class TestResults(unittest.TestCase):
                     1,
                 ),
                 ("an empty result", {"paging_metadata": {}, "result": []}, None, 0),
+                # NOTE (mristin):
+                # Part 2 allows the servers to add properties of their own.
+                (
+                    "properties of the server",
+                    {
+                        "paging_metadata": {
+                            "cursor": "c1",
+                            "totalCount": 42,
+                            "resultType": kind.result_type,
+                        },
+                        "result": [kind.item],
+                        "resultType": kind.result_type,
+                        "total": 1,
+                    },
+                    "c1",
+                    1,
+                ),
                 ("no result", {"paging_metadata": {}}, None, 0),
             ]
             if not kind.paging_metadata_required:
@@ -773,22 +790,6 @@ class TestResults(unittest.TestCase):
                 (
                     "cursor null",
                     {"paging_metadata": {"cursor": None}, "result": []},
-                ),
-                (
-                    "unknown property in the paging metadata",
-                    {"paging_metadata": {"total": 1}, "result": []},
-                ),
-                (
-                    "result type at the top level",
-                    {
-                        "paging_metadata": {},
-                        "resultType": kind.result_type,
-                        "result": [],
-                    },
-                ),
-                (
-                    "unknown property at the top level",
-                    {"paging_metadata": {}, "result": [], "total": 1},
                 ),
                 ("result null", {"paging_metadata": {}, "result": None}),
                 ("result an object", {"paging_metadata": {}, "result": {}}),

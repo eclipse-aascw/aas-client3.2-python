@@ -209,6 +209,31 @@ class TestDownload(unittest.TestCase):
             self.assertIsNone(download.file_name)
             self.assertEqual([b"x"], list(download.iter_chunks()))
 
+    def test_file_name_from_x_file_name(self) -> None:
+        # NOTE (mristin):
+        # Part 2 gives the file name of an AASX package in X-FileName;
+        # Content-Disposition takes precedence.
+        for headers, expected in [
+            ({"X-FileName": "package.aasx"}, "package.aasx"),
+            (
+                {"Content-Disposition": "attachment", "x-filename": "package.aasx"},
+                "package.aasx",
+            ),
+            (
+                {
+                    "Content-Disposition": "attachment; filename=a.aasx",
+                    "X-FileName": "b.aasx",
+                },
+                "a.aasx",
+            ),
+            ({"X-FileName": ""}, None),
+        ]:
+            with (
+                self.subTest(headers=headers),
+                _download(_Transport(200, headers, [b"x"])) as download,
+            ):
+                self.assertEqual(expected, download.file_name)
+
     def test_released_without_reading(self) -> None:
         transport = _Transport(200, {}, [b"x"] * 10)
         with _download(transport):

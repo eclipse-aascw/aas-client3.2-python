@@ -17,6 +17,8 @@ import tests.common as tests_common
 from aas_client3_2 import errors
 from aas_client3_2 import http
 from aas_testing_client3_2 import _interruption
+from aas_testing_client3_2 import async_bulk as plain_async_bulk
+from aas_testing_client3_2 import submodel_repository as plain_submodel_repository
 from aas_testing_client3_2 import _snapshots
 from aas_testing_client3_2.sequential import async_bulk
 from aas_testing_client3_2.sequential import interrupted
@@ -277,6 +279,25 @@ class TestOldOrNew(unittest.TestCase):
                 _snapshots.State(b"old"), _snapshots.State(b"ne"), b"new"
             )
         )
+
+
+class TestPathSegments(unittest.TestCase):
+    def test_id_short_path_and_handle_which_are_no_segment(self) -> None:
+        # NOTE (mristin):
+        # The servers resolve the dot segments, so deleting the element ".."
+        # would delete the whole submodel.
+        transport = tests_common.FakeTransport([])
+        server = http.Server(transport=transport, base_url=tests_common.BASE_URL)
+        for text in ["", ".", ".."]:
+            with self.subTest(text=text):
+                with self.assertRaises(icontract.ViolationError):
+                    plain_submodel_repository.delete_submodel_element_by_path(
+                        server, "urn:example:submodel:1", text
+                    )
+                with self.assertRaises(icontract.ViolationError):
+                    plain_async_bulk.bulk_get_async_status(server, text)
+
+        self.assertEqual([], transport.requests)
 
 
 if __name__ == "__main__":

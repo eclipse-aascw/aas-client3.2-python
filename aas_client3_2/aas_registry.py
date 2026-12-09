@@ -91,7 +91,7 @@ def _parse_get_all_asset_administration_shell_descriptors(
 ) -> aas_types.GetAssetAdministrationShellDescriptorsResult:
     """Parse the response of ``GetAllAssetAdministrationShellDescriptors``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(
+    return _json.parse_page(
         response,
         aas_jsonization.get_asset_administration_shell_descriptors_result_from_jsonable,
     )
@@ -321,7 +321,7 @@ def _parse_get_all_submodel_descriptors_through_superpath(
 ) -> aas_types.GetSubmodelDescriptorsResult:
     """Parse the response of ``GetAllSubmodelDescriptorsThroughSuperpath``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(
+    return _json.parse_page(
         response, aas_jsonization.get_submodel_descriptors_result_from_jsonable
     )
 

@@ -5,6 +5,7 @@
 """Test the protocol and the encoding of the URLs."""
 
 import contextlib
+import datetime
 import unittest
 from typing import Iterator, List
 
@@ -56,6 +57,44 @@ class TestEncodeIdShortPath(unittest.TestCase):
 
     def test_slash_is_encoded(self) -> None:
         self.assertEqual("a%2Fb", http.encode_id_short_path("a/b"))
+
+
+class TestEncodePathSegment(unittest.TestCase):
+    def test_dots_within_a_segment(self) -> None:
+        self.assertEqual("motor..speed", http.encode_path_segment("motor..speed", "x"))
+
+    def test_no_single_segment_is_refused(self) -> None:
+        # NOTE (mristin):
+        # The servers resolve the dot segments, so ".." would address the parent.
+        for text in ["", ".", ".."]:
+            with self.subTest(text=text):
+                with self.assertRaises(ValueError):
+                    http.encode_path_segment(text, "handle")
+                with self.assertRaises(ValueError):
+                    http.encode_id_short_path(text)
+
+
+class TestEncodeDateTime(unittest.TestCase):
+    def test_offset_with_minutes(self) -> None:
+        offset = datetime.timezone(-datetime.timedelta(hours=5, minutes=30))
+        self.assertEqual(
+            "2026-01-02T03:04:05-05:30",
+            http.encode_date_time(
+                datetime.datetime(2026, 1, 2, 3, 4, 5, tzinfo=offset)
+            ),
+        )
+
+    def test_offset_with_seconds_is_sent_in_utc(self) -> None:
+        # NOTE (mristin):
+        # RFC 3339 has no offsets with seconds, such as the local mean time of
+        # Berlin (+00:53:28), so these times are written in UTC.
+        offset = datetime.timezone(datetime.timedelta(minutes=53, seconds=28))
+        self.assertEqual(
+            "1890-01-02T02:10:37+00:00",
+            http.encode_date_time(
+                datetime.datetime(1890, 1, 2, 3, 4, 5, tzinfo=offset)
+            ),
+        )
 
 
 class TestBuildUrl(unittest.TestCase):

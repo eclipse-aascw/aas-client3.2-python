@@ -45,8 +45,13 @@ def handle_from_location(location: str, status_segment: str = _STATUS_SEGMENT) -
     :returns: the handle, URL-decoded
     :raises: :py:class:`ValueError` if :paramref:`location` does not end with
         :paramref:`status_segment` followed by the handle
+
+    The location of a ValueOnly invocation may end in ``/$value``, as Part 2 adds it
+    to the endpoints of the ValueOnly invocations; the handle is the segment before
+    it. The handle is the same for the status and the result.
     """
     path = urllib.parse.urlsplit(location).path
+    path = path.removesuffix("/$value")
     index = path.rfind(status_segment)
     segment = path[index + len(status_segment) :] if index >= 0 else ""
 
@@ -67,8 +72,11 @@ def encode_handle_id(handle_id: str) -> str:
     not encode it again in base64url, since the client never makes up a handle.
     It only sends back the handle from the ``Location`` of the server, which is
     already in the form the server expects in the path.
+
+    :raises: :py:class:`ValueError` if :paramref:`handle_id` is ``""``, ``"."`` or
+        ``".."`` (see :py:func:`aas_client3_2.http.encode_path_segment`)
     """
-    return urllib.parse.quote(handle_id, safe="")
+    return http.encode_path_segment(handle_id, "handle")
 
 
 def parse_accepted(

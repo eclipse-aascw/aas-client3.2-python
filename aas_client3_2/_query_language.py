@@ -105,7 +105,8 @@ def make_page_adapter(
       stating whether the items are instances (such as ``Submodel``) or identifiers
       (``Identifier``). aas-core3.2 knows only ``cursor``, and rejects any other
       property. We therefore check that ``resultType``, if given, equals
-      :paramref:`result_type`, and remove it.
+      :paramref:`result_type`, and then drop it with the other properties of the
+      servers (see :py:func:`aas_client3_2._json.adapt_page`).
     * The OpenAPI requires ``paging_metadata`` in every query result except
       ``QueryResultAssetAdministrationShell``. aas-core3.2 always requires it.
       If not :paramref:`paging_metadata_required` and the server left it out, we
@@ -123,23 +124,20 @@ def make_page_adapter(
         if not isinstance(jsonable, collections.abc.MutableMapping):
             return
 
-        if "paging_metadata" not in jsonable:
-            if not paging_metadata_required:
-                jsonable["paging_metadata"] = {}
-            return
+        if "paging_metadata" not in jsonable and not paging_metadata_required:
+            jsonable["paging_metadata"] = {}
 
-        paging_metadata = jsonable["paging_metadata"]
+        paging_metadata = jsonable.get("paging_metadata", None)
         if (
-            not isinstance(paging_metadata, collections.abc.MutableMapping)
-            or "resultType" not in paging_metadata
+            isinstance(paging_metadata, collections.abc.Mapping)
+            and "resultType" in paging_metadata
+            and paging_metadata["resultType"] != result_type
         ):
-            return
-
-        got = paging_metadata.pop("resultType")
-        if got != result_type:
             raise aas_jsonization.DeserializationException(
                 f"Expected the resultType {result_type!r} in the paging metadata, "
-                f"but got: {got!r}"
+                f"but got: {paging_metadata['resultType']!r}"
             )
+
+        _json.adapt_page(jsonable)
 
     return adapt

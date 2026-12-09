@@ -229,7 +229,9 @@ def _parse_get_all_submodel_references(
 ) -> aas_types.GetReferencesResult:
     """Parse the response of ``GetAllSubmodelReferences``."""
     errors.raise_for_unexpected_status(response, {200})
-    return _json.parse(response, aas_jsonization.get_references_result_from_jsonable)
+    return _json.parse_page(
+        response, aas_jsonization.get_references_result_from_jsonable
+    )
 
 
 def get_all_submodel_references(
